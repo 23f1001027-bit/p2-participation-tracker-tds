@@ -163,3 +163,5 @@ footer { text-align: center; font-family: var(--mono); color: var(--muted); font
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
 }
+footer a { color: inherit; }
+.box p { line-height: 1.6; }
