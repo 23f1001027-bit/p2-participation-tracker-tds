@@ -232,3 +232,19 @@ footer a { color: inherit; }
 .box p { line-height: 1.6; }
 .clock div:first-child { color: #111; }
 @media (max-width: 640px) { .question .box-head { flex-direction: column; align-items: flex-start; gap: 4px; } }
+
+/* ---------- Warning under the counter ---------- */
+.warning {
+  display: flex; gap: 14px; align-items: flex-start;
+  margin-top: 16px; padding: 16px 20px;
+  background: var(--orange); color: #111;
+  border: var(--line); border-radius: 14px; box-shadow: 4px 4px 0 var(--ink);
+}
+.warning p { margin: 0; font-size: 15px; line-height: 1.5; }
+.warning strong { font-weight: 900; }
+.warning-icon {
+  flex: none; display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: #111; color: var(--orange);
+  font-weight: 900; font-size: 17px; line-height: 1;
+}
