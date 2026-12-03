@@ -214,7 +214,7 @@ app.get('/api/count', async (req, res, next) => {
 
 app.post('/api/answered', requireAuth, async (req, res, next) => {
   try {
-    if (deadlinePassed()) return res.status(403).json({ error: 'The deadline has passed.' });
+    if (deadlinePassed()) return res.status(403).json({ error: 'Tracking has stopped.' });
     const answered = Boolean(req.body && req.body.answered);
     if (answered) await store.add(req.session.sid);
     else await store.remove(req.session.sid);

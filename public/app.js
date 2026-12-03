@@ -126,7 +126,7 @@ function renderStatus() {
   }
   if (Date.now() > new Date(config.deadline).getTime()) {
     btn.disabled = true;
-    btn.textContent = 'Deadline passed';
+    btn.textContent = 'Tracking has stopped';
   }
 }
 
