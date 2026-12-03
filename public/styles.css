@@ -372,3 +372,6 @@ footer strong { color: var(--ink); }
 .tag-guess { background: var(--orange); }
 .tag-guessers { background: var(--blue); color: #fff; }
 .hero-art { grid-row: 1 / span 3; }
+.tag-split { background: var(--card); }
+.tag-split .w-guess { color: var(--orange); }
+.tag-split .w-guessers { color: var(--blue); }
