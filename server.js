@@ -48,9 +48,13 @@ function createStore() {
     return {
       kind: 'postgres',
       async init() {
-        // Each student is ONLY a keyed hash of their email. No names, no emails, no per-person times.
-        await pool.query('CREATE TABLE IF NOT EXISTS participants (id TEXT PRIMARY KEY)');
-        await pool.query('ALTER TABLE participants DROP COLUMN IF EXISTS answered_at');
+        // Each student is a keyed hash of their email plus when they were counted. No names, no emails.
+        await pool.query(`CREATE TABLE IF NOT EXISTS participants (
+          id TEXT PRIMARY KEY,
+          answered_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`);
+        // Restores the column if an earlier version dropped it (existing rows get the current time).
+        await pool.query('ALTER TABLE participants ADD COLUMN IF NOT EXISTS answered_at TIMESTAMPTZ NOT NULL DEFAULT now()');
         // A single site-wide "last changed" time (not linked to any student).
         await pool.query('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TIMESTAMPTZ)');
       },
@@ -79,19 +83,21 @@ function createStore() {
   }
 
   const file = process.env.DATA_FILE || path.join(__dirname, 'data.json');
-  let data = { ids: [], lastChange: null };
+  let data = { ids: {}, lastChange: null }; // ids: { hash: answeredAtISO }
   return {
     kind: 'file',
     async init() {
       try {
         const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-        data = Array.isArray(d.ids) ? d : { ids: Object.keys(d), lastChange: null };
-      } catch { data = { ids: [], lastChange: null }; }
+        if (d && d.ids && !Array.isArray(d.ids)) data = d;
+        else if (d && Array.isArray(d.ids)) data = { ids: Object.fromEntries(d.ids.map((k) => [k, d.lastChange || new Date().toISOString()])), lastChange: d.lastChange };
+        else data = { ids: { ...d }, lastChange: Object.values(d).sort().pop() || null };
+      } catch { data = { ids: {}, lastChange: null }; }
     },
-    async has(id) { return data.ids.includes(id); },
-    async add(id) { if (!data.ids.includes(id)) { data.ids.push(id); data.lastChange = new Date().toISOString(); this._save(); } },
-    async remove(id) { const i = data.ids.indexOf(id); if (i >= 0) { data.ids.splice(i, 1); data.lastChange = new Date().toISOString(); this._save(); } },
-    async stats() { return { count: data.ids.length, lastUpdate: data.lastChange }; },
+    async has(id) { return Object.prototype.hasOwnProperty.call(data.ids, id); },
+    async add(id) { if (!(await this.has(id))) { data.lastChange = data.ids[id] = new Date().toISOString(); this._save(); } },
+    async remove(id) { if (await this.has(id)) { delete data.ids[id]; data.lastChange = new Date().toISOString(); this._save(); } },
+    async stats() { return { count: Object.keys(data.ids).length, lastUpdate: data.lastChange }; },
     _save() { fs.writeFileSync(file, JSON.stringify(data)); },
   };
 }
