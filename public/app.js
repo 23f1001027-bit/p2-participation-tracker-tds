@@ -4,7 +4,6 @@ const $ = (id) => document.getElementById(id);
 let config = null;
 let me = null;
 let shownCount = null;
-let pollTimer = null;
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -17,18 +16,22 @@ async function api(path, opts = {}) {
   return body;
 }
 
-function show(view) {
-  $('view-login').hidden = view !== 'login';
-  $('view-app').hidden = view !== 'app';
-  $('user').hidden = view !== 'app';
-}
-
 function showError(el, msg) {
   el.textContent = msg || '';
   el.hidden = !msg;
 }
 
+// ---------- Theme ----------
+function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+$('theme-toggle').addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('theme', next); } catch (e) {}
+  if (me && !me.loggedIn) renderGoogleButton();
+});
+
 // ---------- Sign-in ----------
+let gsiReady = false;
 function renderGoogleButton() {
   if (!window.google || !google.accounts || !google.accounts.id) {
     return setTimeout(renderGoogleButton, 150);
@@ -36,19 +39,22 @@ function renderGoogleButton() {
   if (!config.clientId) {
     return showError($('login-error'), 'Sign-in is not configured yet (GOOGLE_CLIENT_ID missing).');
   }
-  google.accounts.id.initialize({
-    client_id: config.clientId,
-    callback: onCredential,
-    hd: config.domain,           // hint Google to show only this domain's accounts
-    ux_mode: 'popup',
-    auto_select: false,
-  });
+  if (!gsiReady) {
+    google.accounts.id.initialize({
+      client_id: config.clientId,
+      callback: onCredential,
+      hd: config.domain,
+      ux_mode: 'popup',
+      auto_select: false,
+    });
+    gsiReady = true;
+  }
+  $('gsi-button').innerHTML = '';
   google.accounts.id.renderButton($('gsi-button'), {
-    theme: 'filled_black',
+    theme: isDark() ? 'filled_black' : 'outline',
     size: 'large',
     shape: 'pill',
     text: 'signin_with',
-    logo_alignment: 'left',
   });
 }
 
@@ -56,7 +62,8 @@ async function onCredential(response) {
   showError($('login-error'), '');
   try {
     await api('/auth/google', { method: 'POST', body: JSON.stringify({ credential: response.credential }) });
-    await boot();
+    await loadMe();
+    refreshCount();
   } catch (e) {
     showError($('login-error'), e.message);
   }
@@ -65,14 +72,13 @@ async function onCredential(response) {
 $('logout').addEventListener('click', async () => {
   await api('/auth/logout', { method: 'POST', body: '{}' }).catch(() => {});
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
-  clearInterval(pollTimer);
-  shownCount = null;
-  await boot();
+  await loadMe();
 });
 
-// ---------- Counter ----------
+// ---------- Counter (public) ----------
 function animateCount(to) {
   const el = $('count');
+  $('count-noun').textContent = to === 1 ? 'person has' : 'people have';
   const from = shownCount == null ? 0 : shownCount;
   shownCount = to;
   if (from === to) { el.textContent = to.toLocaleString('en-IN'); return; }
@@ -89,7 +95,7 @@ function animateCount(to) {
 }
 
 function timeAgo(iso) {
-  if (!iso) return 'No one yet';
+  if (!iso) return 'No one yet. Be the first.';
   const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
   if (sec < 60) return 'Last change just now';
   if (sec < 3600) return `Last change ${Math.round(sec / 60)} min ago`;
@@ -102,11 +108,10 @@ async function refreshCount() {
     const { count, lastUpdate } = await api('/api/count');
     animateCount(count);
     $('updated').textContent = timeAgo(lastUpdate);
-  } catch (e) {
-    if (e.status === 401) { clearInterval(pollTimer); return boot(); }
-  }
+  } catch (e) { /* keep last value */ }
 }
 
+// ---------- Your status ----------
 function renderStatus() {
   const btn = $('toggle');
   btn.disabled = false;
@@ -115,7 +120,7 @@ function renderStatus() {
     btn.textContent = 'Undo: I haven\'t answered';
     btn.className = 'ghost';
   } else {
-    $('status-text').textContent = 'You\'re not counted yet';
+    $('status-text').textContent = 'You\'re not counted';
     btn.textContent = 'I\'ve answered in the bot';
     btn.className = 'primary';
   }
@@ -136,6 +141,7 @@ $('toggle').addEventListener('click', async () => {
     $('updated').textContent = 'Last change just now';
   } catch (e) {
     showError($('app-error'), e.message);
+    if (e.status === 401) return loadMe();
   }
   renderStatus();
 });
@@ -151,28 +157,30 @@ function tick() {
 }
 
 // ---------- Boot ----------
-async function boot() {
-  if (!config) config = await api('/api/config');
-  $('domain-label').textContent = '@' + config.domain;
+async function loadMe() {
   me = await api('/api/me');
-  if (!me.loggedIn) {
-    show('login');
+  $('view-login').hidden = me.loggedIn;
+  $('view-app').hidden = !me.loggedIn;
+  $('user').hidden = !me.loggedIn;
+  if (me.loggedIn) {
+    $('user-name').textContent = me.name;
+    renderStatus();
+    tick();
+  } else {
     renderGoogleButton();
-    return;
   }
-  show('app');
-  $('user-name').textContent = me.name;
-  renderStatus();
-  await refreshCount();
-  clearInterval(pollTimer);
-  pollTimer = setInterval(refreshCount, 15000);
+}
+
+async function boot() {
+  config = await api('/api/config');
+  $('domain-label').textContent = '@' + config.domain;
+  await Promise.all([loadMe(), refreshCount()]);
 }
 
 setInterval(() => config && tick(), 1000);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && me && me.loggedIn) refreshCount();
-});
-boot().then(tick).catch(() => {
-  show('login');
-  showError($('login-error'), 'Could not reach the server. Refresh in a moment (free servers take ~30s to wake up).');
+setInterval(refreshCount, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCount(); });
+boot().catch(() => {
+  $('view-login').hidden = false;
+  showError($('login-error'), 'Could not reach the server. Refresh in a moment (the free server takes ~30s to wake up).');
 });

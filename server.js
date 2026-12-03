@@ -11,7 +11,7 @@ const { OAuth2Client } = require('google-auth-library');
 const PORT = process.env.PORT || 3000;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const ALLOWED_DOMAIN = (process.env.ALLOWED_DOMAIN || 'ds.study.iitm.ac.in').toLowerCase();
-const DEADLINE = process.env.DEADLINE || '2026-12-06T23:59:59+05:30';
+const DEADLINE = process.env.DEADLINE || '2026-12-06T22:00:00+05:30';
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
 const HASH_SALT = process.env.HASH_SALT || '';
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -158,7 +158,7 @@ app.get('/api/config', (req, res) => {
   res.json({ clientId: GOOGLE_CLIENT_ID, domain: ALLOWED_DOMAIN, deadline: DEADLINE });
 });
 
-app.post('/auth/google', async (req, res) => {
+app.post('/auth/google', async (req, res, next) => { try {
   const credential = req.body && req.body.credential;
   if (!credential) return res.status(400).json({ error: 'Missing credential' });
   let payload;
@@ -178,6 +178,9 @@ app.post('/auth/google', async (req, res) => {
     name: String(payload.given_name || payload.name || 'Student').slice(0, 40),
     exp: Date.now() + SESSION_TTL_MS,
   };
+  // The page tells students to sign in only after answering in the bot,
+  // so signing in counts them (they can undo it on the page).
+  if (!deadlinePassed()) await store.add(session.sid);
   res.cookie(COOKIE_NAME, sign(session), {
     httpOnly: true,
     secure: IS_PROD,
@@ -186,7 +189,7 @@ app.post('/auth/google', async (req, res) => {
     path: '/',
   });
   res.json({ ok: true });
-});
+} catch (e) { next(e); } });
 
 app.post('/auth/logout', (req, res) => {
   res.clearCookie(COOKIE_NAME, { path: '/' });
@@ -201,7 +204,7 @@ app.get('/api/me', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.get('/api/count', requireAuth, async (req, res, next) => {
+app.get('/api/count', async (req, res, next) => {
   try {
     const { count, lastUpdate } = await store.stats();
     res.set('Cache-Control', 'no-store');

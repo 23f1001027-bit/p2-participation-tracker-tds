@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>P2 Participation Tracker</title>
-  <meta name="description" content="Live, self-reported count of students who answered the TDS Project 2 Participation question.">
-  <meta name="theme-color" content="#f4efe4">
+  <meta name="description" content="Live count of students who answered the TDS Project 2 Participation question.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%232f3fd1' stroke='%23111' stroke-width='8'/></svg>">
+  <script src="/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -20,73 +20,81 @@
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="var(--blue)" stroke="var(--ink)" stroke-width="2.5"/></svg>
       P2&nbsp;Tracker
     </a>
-    <div class="user" id="user" hidden>
-      <span id="user-name"></span>
-      <button class="link" id="logout">Sign out</button>
+    <div class="top-right">
+      <div class="user" id="user" hidden>
+        <span id="user-name"></span>
+        <button class="link" id="logout">Sign out</button>
+      </div>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+      </button>
     </div>
   </header>
 
   <main>
-    <!-- Signed out -->
-    <section class="login" id="view-login" hidden>
+    <section class="hero">
       <div class="shapes" aria-hidden="true">
         <svg class="s s-circle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="var(--blue)" stroke="var(--ink)" stroke-width="5"/></svg>
         <svg class="s s-half" viewBox="0 0 100 52"><path d="M4 50a46 46 0 0 1 92 0z" fill="var(--yellow)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/></svg>
-        <svg class="s s-zig" viewBox="0 0 200 40"><path d="M4 32 L28 8 L52 32 L76 8 L100 32 L124 8 L148 32 L172 8 L196 32" fill="none" stroke="var(--orange)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
-
       <p class="eyebrow">TDS · Project 2 · Question 1</p>
       <h1>Who&rsquo;s<br>in<span class="q">?</span></h1>
-      <p class="lede">
-        A live headcount for the Participation question. Sign in with your
-        <strong id="domain-label">@ds.study.iitm.ac.in</strong> account to see it.
-      </p>
-      <div id="gsi-button" class="gsi"></div>
+    </section>
+
+    <blockquote class="box question">
+      <div class="box-head"><span>The question</span><span>Participation Guess · 1 mark</span></div>
+      <p>How many students with <strong>@ds.study.iitm.ac.in</strong> emails will answer this question by the end of Sunday, 6&nbsp;December&nbsp;2026 (India time)?</p>
+    </blockquote>
+
+    <div class="box counter">
+      <div class="box-head">
+        <span>Live count</span>
+        <span class="live"><i></i>Live</span>
+      </div>
+      <p class="count-line"><span class="count" id="count" aria-live="polite">–</span>
+        <span class="count-label"><span id="count-noun">people have</span> answered the Participation question</span></p>
+      <div class="box-foot" id="updated">&nbsp;</div>
+      <svg class="deco" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="var(--yellow)" stroke="var(--ink)" stroke-width="5"/></svg>
+    </div>
+
+    <!-- Signed out -->
+    <section class="box signin" id="view-login" hidden>
+      <div class="box-head"><span>Add yourself</span></div>
+      <p class="signin-text">Answered in Telegram? Sign in with your <strong id="domain-label">@ds.study.iitm.ac.in</strong> account to be counted.</p>
+      <div class="signin-row">
+        <div id="gsi-button" class="gsi"></div>
+        <div class="bubble" role="note">
+          <strong>Hold up!</strong> Only sign in if you&rsquo;ve <em>already</em> answered the question in the Telegram bot.
+        </div>
+      </div>
       <p class="error" id="login-error" role="alert" hidden></p>
       <p class="fine">Student accounts only. Emails are never stored, just a one-way hash, so nobody counts twice.</p>
     </section>
 
     <!-- Signed in -->
-    <section class="dash" id="view-app" hidden>
-      <div class="box counter">
-        <div class="box-head">
-          <span>Students answered</span>
-          <span class="live"><i></i>Live</span>
-        </div>
-        <div class="count" id="count" aria-live="polite">–</div>
-        <div class="box-foot" id="updated">&nbsp;</div>
-        <svg class="deco" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="var(--yellow)" stroke="var(--ink)" stroke-width="5"/></svg>
+    <section class="grid2" id="view-app" hidden>
+      <div class="box status">
+        <div class="box-head"><span>You</span></div>
+        <p class="status-text" id="status-text">Loading…</p>
+        <button class="primary" id="toggle" disabled>…</button>
+        <p class="fine">Count yourself only after sending <code>/answer participation N</code> to the bot.</p>
+        <p class="error" id="app-error" role="alert" hidden></p>
       </div>
-
-      <div class="grid2">
-        <div class="box status">
-          <div class="box-head"><span>You</span></div>
-          <p class="status-text" id="status-text">Loading…</p>
-          <button class="primary" id="toggle" disabled>…</button>
-          <p class="fine">Mark yourself only after sending <code>/answer participation N</code> to the bot.</p>
-          <p class="error" id="app-error" role="alert" hidden></p>
+      <div class="box deadline">
+        <div class="box-head"><span>Time left</span></div>
+        <div class="clock" id="clock">
+          <div><span id="d">0</span><small>d</small></div>
+          <div><span id="h">00</span><small>h</small></div>
+          <div><span id="m">00</span><small>m</small></div>
+          <div><span id="s">00</span><small>s</small></div>
         </div>
-
-        <div class="box deadline">
-          <div class="box-head"><span>Closes Sun 6 Dec · 23:59 IST</span></div>
-          <div class="clock" id="clock">
-            <div><span id="d">0</span><small>d</small></div>
-            <div><span id="h">00</span><small>h</small></div>
-            <div><span id="m">00</span><small>m</small></div>
-            <div><span id="s">00</span><small>s</small></div>
-          </div>
-          <p class="fine">You can change your guess in the bot up to three times a day.</p>
-        </div>
+        <p class="fine">You can change your guess in the bot up to three times a day.</p>
       </div>
     </section>
   </main>
 
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <span>Coordinate ✦ Answer ✦ Mark yourself ✦ Guess the count ✦ Closes Sun 6 Dec ✦&nbsp;</span>
-      <span>Coordinate ✦ Answer ✦ Mark yourself ✦ Guess the count ✦ Closes Sun 6 Dec ✦&nbsp;</span>
-    </div>
-  </div>
+  <div class="banner">Question deadline · 10 p.m. IST · Sunday 6 December</div>
   <footer>Unofficial student tool · not affiliated with TDS staff · counts are self-reported · <a href="/privacy">Privacy &amp; terms</a></footer>
 </body>
 </html>

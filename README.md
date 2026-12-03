@@ -4,7 +4,7 @@ A small site for the TDS Project 2 **Participation Guess** question:
 
 > How many students with @ds.study.iitm.ac.in emails will answer this question by the end of Sunday, 6 December 2026 (India time)?
 
-Students sign in with Google. Only `@ds.study.iitm.ac.in` accounts are accepted. After they've sent `/answer participation N` to the bot, they click **"I've answered in the bot"**. Everyone who is signed in sees the live count of unique students who did, and nothing else.
+Students sign in with Google. Only `@ds.study.iitm.ac.in` accounts are accepted. Students sign in only after sending `/answer participation N` to the bot, and signing in counts them (they can undo it). Anyone can see the live count of unique students, and nothing else.
 
 ## How it works
 
@@ -20,7 +20,7 @@ Students sign in with Google. Only `@ds.study.iitm.ac.in` accounts are accepted.
 | `POST /auth/google` | none | Swap a Google ID token for a session cookie |
 | `POST /auth/logout` | none | Clear the cookie |
 | `GET /api/me` | optional | `{ loggedIn, name, answered }` |
-| `GET /api/count` | **student** | `{ count, lastUpdate }` |
+| `GET /api/count` | none | `{ count, lastUpdate }` |
 | `POST /api/answered` | **student** | `{ answered: true/false }` |
 
 ## Run locally
