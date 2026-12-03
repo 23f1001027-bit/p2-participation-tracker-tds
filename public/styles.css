@@ -354,3 +354,21 @@ footer strong { color: var(--ink); }
   .hero-art { margin-right: -36px; margin-bottom: 26px; }
 }
 .hero > .eyebrow { align-self: end; }
+
+/* ---------- Headline wordplay ---------- */
+.w-guess { color: var(--orange); }
+.w-guessers { color: var(--blue); }
+.hero h1 { margin-bottom: 18px; }
+@media (min-width: 721px) { .hero h1 { font-size: clamp(56px, 8.6vw, 104px); } }
+@media (max-width: 720px) { .hero h1 { font-size: clamp(40px, 11.5vw, 72px); } }
+.hero > .wordplay { grid-column: 1; }
+.wordplay { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 32px; font-size: 15px; font-weight: 600; }
+.key { display: inline-flex; align-items: center; gap: 8px; }
+.tag {
+  display: inline-block; padding: 3px 10px; border: var(--line); border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-weight: 900; font-stretch: 125%; text-transform: uppercase; font-size: 13px; letter-spacing: .02em; color: #111;
+}
+.tag-guess { background: var(--orange); }
+.tag-guessers { background: var(--blue); color: #fff; }
+.hero-art { grid-row: 1 / span 3; }
