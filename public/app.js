@@ -204,7 +204,7 @@ setInterval(() => {
     refreshCount();
   }
 }, 1000);
-setInterval(refreshCount, 15000);
+setInterval(refreshCount, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCount(); });
 boot().catch(() => {
   $('view-login').hidden = false;

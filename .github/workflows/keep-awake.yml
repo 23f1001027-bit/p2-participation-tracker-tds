@@ -1,0 +1,26 @@
+# Pings the Render site so the free instance doesn't go to sleep (it sleeps after 15 idle minutes).
+# GitHub may run scheduled jobs a few minutes late; every 5 minutes leaves room for that.
+# Delete this file (or disable the workflow in the Actions tab) after the deadline.
+name: Keep Render awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /healthz
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS --max-time 60 https://p2-participation-tracker.onrender.com/healthz; then
+              echo " - awake"; exit 0
+            fi
+            echo "attempt $i failed, retrying..."; sleep 10
+          done
+          echo "Site did not answer"; exit 1

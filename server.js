@@ -103,6 +103,18 @@ function createStore() {
 }
 const store = createStore();
 
+// Cache the count for a few seconds so many open tabs don't each hit the database.
+// Any add/remove clears it, so the person who just changed their status sees it at once.
+const COUNT_CACHE_MS = 5000;
+let countCache = null; // { at, value }
+async function cachedStats() {
+  if (countCache && Date.now() - countCache.at < COUNT_CACHE_MS) return countCache.value;
+  const value = await store.stats();
+  countCache = { at: Date.now(), value };
+  return value;
+}
+function clearCountCache() { countCache = null; }
+
 // ---------- Sessions (stateless, HMAC-signed cookie) ----------
 function sign(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -197,6 +209,7 @@ app.post('/auth/google', async (req, res, next) => { try {
   // The page tells students to sign in only after answering in the bot,
   // so signing in counts them (they can undo it on the page).
   await store.add(session.sid);
+  clearCountCache();
   res.cookie(COOKIE_NAME, sign(session), {
     httpOnly: true,
     secure: IS_PROD,
@@ -222,7 +235,7 @@ app.get('/api/me', async (req, res, next) => {
 
 app.get('/api/count', async (req, res, next) => {
   try {
-    const { count, lastUpdate } = await store.stats();
+    const { count, lastUpdate } = await cachedStats();
     res.set('Cache-Control', 'no-store');
     res.json({ count, lastUpdate, deadlinePassed: deadlinePassed() });
   } catch (e) { next(e); }
@@ -234,6 +247,7 @@ app.post('/api/answered', requireAuth, async (req, res, next) => {
     const answered = Boolean(req.body && req.body.answered);
     if (answered) await store.add(req.session.sid);
     else await store.remove(req.session.sid);
+    clearCountCache();
     const { count } = await store.stats();
     res.json({ answered, count });
   } catch (e) { next(e); }
