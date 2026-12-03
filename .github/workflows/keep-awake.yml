@@ -1,11 +1,11 @@
 # Pings the Render site so the free instance doesn't go to sleep (it sleeps after 15 idle minutes).
-# GitHub may run scheduled jobs a few minutes late; every 5 minutes leaves room for that.
-# Delete this file (or disable the workflow in the Actions tab) after the deadline.
+# Every 10 minutes, only on 3-6 December (UTC), so it stops on its own after the deadline
+# and uses ~1 free Actions minute per run (~600 minutes total).
 name: Keep Render awake
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/10 * 3-6 12 *"
   workflow_dispatch: {}
 
 permissions: {}
