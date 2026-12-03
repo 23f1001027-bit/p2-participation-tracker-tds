@@ -159,6 +159,9 @@ app.get('/api/config', (req, res) => {
 });
 
 app.post('/auth/google', async (req, res, next) => { try {
+  if (deadlinePassed()) {
+    return res.status(403).json({ error: 'Tracking has stopped.', stopped: true });
+  }
   const credential = req.body && req.body.credential;
   if (!credential) return res.status(400).json({ error: 'Missing credential' });
   let payload;
@@ -180,7 +183,7 @@ app.post('/auth/google', async (req, res, next) => { try {
   };
   // The page tells students to sign in only after answering in the bot,
   // so signing in counts them (they can undo it on the page).
-  if (!deadlinePassed()) await store.add(session.sid);
+  await store.add(session.sid);
   res.cookie(COOKIE_NAME, sign(session), {
     httpOnly: true,
     secure: IS_PROD,

@@ -65,8 +65,13 @@ async function onCredential(response) {
     await loadMe();
     refreshCount();
   } catch (e) {
+    if (e.status === 403 && /stopped/i.test(e.message)) return loadMe(true);
     showError($('login-error'), e.message);
   }
+}
+
+function trackingStopped() {
+  return config && Date.now() >= new Date(config.deadline).getTime();
 }
 
 $('logout').addEventListener('click', async () => {
@@ -157,8 +162,20 @@ function tick() {
 }
 
 // ---------- Boot ----------
-async function loadMe() {
+async function loadMe(forceStopped) {
   me = await api('/api/me');
+  const stopped = forceStopped === true || trackingStopped();
+  $('view-stopped').hidden = !stopped;
+  if (stopped) {
+    $('count-title').textContent = 'Final count';
+    $('live-badge').hidden = true;
+  }
+  if (stopped && !me.loggedIn) {
+    $('view-login').hidden = true;
+    $('view-app').hidden = true;
+    $('user').hidden = true;
+    return;
+  }
   $('view-login').hidden = me.loggedIn;
   $('view-app').hidden = !me.loggedIn;
   $('user').hidden = !me.loggedIn;
@@ -177,7 +194,17 @@ async function boot() {
   await Promise.all([loadMe(), refreshCount()]);
 }
 
-setInterval(() => config && tick(), 1000);
+let stoppedShown = false;
+setInterval(() => {
+  if (!config) return;
+  tick();
+  // Switch the page over the moment tracking stops, without a reload.
+  if (!stoppedShown && trackingStopped()) {
+    stoppedShown = true;
+    loadMe(true).catch(() => {});
+    refreshCount();
+  }
+}, 1000);
 setInterval(refreshCount, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCount(); });
 boot().catch(() => {
