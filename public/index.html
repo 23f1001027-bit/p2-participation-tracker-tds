@@ -34,9 +34,59 @@
 
   <main>
     <section class="hero">
-      <div class="shapes" aria-hidden="true">
-        <svg class="s s-circle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="var(--blue)" stroke="var(--ink)" stroke-width="5"/></svg>
-        <svg class="s s-half" viewBox="0 0 100 52"><path d="M4 50a46 46 0 0 1 92 0z" fill="var(--yellow)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/></svg>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 400 300" class="crew">
+          <!-- ground -->
+          <path d="M30 284 H370" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+          <!-- sparkles -->
+          <g class="twinkle t1"><path d="M150 40 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z" fill="var(--blue)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/></g>
+          <g class="twinkle t2"><path d="M262 26 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="var(--orange)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/></g>
+          <g class="twinkle t3"><circle cx="246" cy="58" r="5" fill="var(--yellow)" stroke="var(--ink)" stroke-width="2.5"/></g>
+
+          <!-- the shared project: a puzzle piece held up by both -->
+          <path d="M165 72 H188 a12 12 0 1 1 24 0 H235 V96 a12 12 0 1 1 0 24 V142 H165 Z" fill="var(--yellow)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M180 100 h40 M180 114 h28" stroke="#111" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+
+          <!-- person A (left) -->
+          <g>
+            <rect x="92" y="226" width="15" height="58" rx="7" fill="#1d1d1f" stroke="var(--ink)" stroke-width="3"/>
+            <rect x="113" y="226" width="15" height="58" rx="7" fill="#1d1d1f" stroke="var(--ink)" stroke-width="3"/>
+            <path d="M88 160 L68 206" stroke="var(--ink)" stroke-width="16" stroke-linecap="round"/>
+            <path d="M88 160 L68 206" stroke="#f2c28f" stroke-width="9" stroke-linecap="round"/>
+            <rect x="80" y="140" width="60" height="96" rx="28" fill="var(--blue)" stroke="var(--ink)" stroke-width="4"/>
+            <path d="M132 158 L170 140" stroke="var(--ink)" stroke-width="16" stroke-linecap="round"/>
+            <path d="M132 158 L170 140" stroke="#f2c28f" stroke-width="9" stroke-linecap="round"/>
+            <circle cx="110" cy="110" r="24" fill="#f2c28f" stroke="var(--ink)" stroke-width="4"/>
+            <path d="M87 106 a23 23 0 0 1 46 -2 q-16 -4 -24 -14 q-8 12 -22 16z" fill="#2a1d14" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M102 116 q8 7 16 0" fill="none" stroke="#2a1d14" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- person B (right), waving -->
+          <g>
+            <rect x="272" y="226" width="15" height="58" rx="7" fill="#1d1d1f" stroke="var(--ink)" stroke-width="3"/>
+            <rect x="293" y="226" width="15" height="58" rx="7" fill="#1d1d1f" stroke="var(--ink)" stroke-width="3"/>
+            <rect x="260" y="140" width="60" height="96" rx="28" fill="var(--orange)" stroke="var(--ink)" stroke-width="4"/>
+            <path d="M268 158 L230 140" stroke="var(--ink)" stroke-width="16" stroke-linecap="round"/>
+            <path d="M268 158 L230 140" stroke="#8d5a3b" stroke-width="9" stroke-linecap="round"/>
+            <g class="wave">
+              <path d="M312 158 L338 116" stroke="var(--ink)" stroke-width="16" stroke-linecap="round"/>
+              <path d="M312 158 L338 116" stroke="#8d5a3b" stroke-width="9" stroke-linecap="round"/>
+            </g>
+            <circle cx="290" cy="110" r="24" fill="#8d5a3b" stroke="var(--ink)" stroke-width="4"/>
+            <circle cx="290" cy="78" r="11" fill="#2a1d14" stroke="var(--ink)" stroke-width="3"/>
+            <path d="M267 106 a23 23 0 0 1 46 0 q-23 -6 -46 0z" fill="#2a1d14" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M282 116 q8 7 16 0" fill="none" stroke="#f4efe4" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- person C (small, centre): giving a boost with a laptop -->
+          <g class="bob">
+            <rect x="178" y="214" width="44" height="64" rx="20" fill="var(--green)" stroke="var(--ink)" stroke-width="4"/>
+            <circle cx="200" cy="192" r="19" fill="#c68642" stroke="var(--ink)" stroke-width="4"/>
+            <path d="M182 188 a18 18 0 0 1 36 0 q-18 -10 -36 0z" fill="#2a1d14" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="176" y="236" width="48" height="30" rx="4" fill="var(--card)" stroke="var(--ink)" stroke-width="4"/>
+            <circle cx="200" cy="251" r="4" fill="var(--blue)"/>
+          </g>
+        </svg>
       </div>
       <p class="eyebrow">TDS · Project 2 · Question 1</p>
       <h1>Who&rsquo;s<br>in<span class="q">?</span></h1>
@@ -56,7 +106,18 @@
       <p class="count-line"><span class="count" id="count" aria-live="polite">–</span>
         <span class="count-label"><span id="count-noun">people have</span> answered the Participation question</span></p>
       <div class="box-foot" id="updated">&nbsp;</div>
-      <svg class="deco" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="var(--yellow)" stroke="var(--ink)" stroke-width="5"/></svg>
+      <svg class="deco cheer" viewBox="0 0 120 120" aria-hidden="true">
+          <g class="cheer-arms">
+            <path d="M42 86 L22 46" stroke="var(--ink)" stroke-width="15" stroke-linecap="round"/>
+            <path d="M42 86 L22 46" stroke="#c68642" stroke-width="8" stroke-linecap="round"/>
+            <path d="M78 86 L98 46" stroke="var(--ink)" stroke-width="15" stroke-linecap="round"/>
+            <path d="M78 86 L98 46" stroke="#c68642" stroke-width="8" stroke-linecap="round"/>
+          </g>
+          <rect x="34" y="76" width="52" height="60" rx="24" fill="var(--yellow)" stroke="var(--ink)" stroke-width="4"/>
+          <circle cx="60" cy="56" r="19" fill="#c68642" stroke="var(--ink)" stroke-width="4"/>
+          <path d="M42 49 a18 18 0 0 1 36 0 q-18 -7 -36 0z" fill="#2a1d14" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M52 62 q8 8 16 0" fill="#2a1d14" stroke="#2a1d14" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>
     </div>
 
     <aside class="warning" role="note">
@@ -108,6 +169,33 @@
         </div>
         <p class="fine">You can change your guess in the bot up to three times a day.</p>
       </div>
+    </section>
+    <section class="box share" id="share">
+      <div class="box-head"><span>Spread the word</span></div>
+      <h2 class="section-title">Spread the word!</h2>
+      <p>Sharing this page helps it reach more people and lets them know the question exists.</p>
+      <p><strong>Most importantly, it helps everyone, including you.</strong> The more students who add themselves here, the closer this count gets to the real number, and the better everyone&rsquo;s guess can be.</p>
+      <div class="share-row">
+        <button class="primary" id="share-native" type="button">Share this page</button>
+        <a class="ghost share-btn" id="share-wa" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="ghost share-btn" id="share-tg" target="_blank" rel="noopener">Telegram</a>
+        <button class="ghost" id="share-copy" type="button">Copy link</button>
+      </div>
+      <p class="fine share-status" id="share-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="box chart-box" id="chart-box" hidden>
+      <div class="box-head"><span>Count over time</span><span>Times in IST</span></div>
+      <h2 class="section-title">How the count has grown</h2>
+      <p class="chart-summary" id="chart-summary"></p>
+      <div class="chart" id="chart"></div>
+      <details class="chart-table">
+        <summary>Show as a table</summary>
+        <table>
+          <thead><tr><th scope="col">Time (IST)</th><th scope="col">People counted</th></tr></thead>
+          <tbody id="chart-rows"></tbody>
+        </table>
+      </details>
     </section>
   </main>
 

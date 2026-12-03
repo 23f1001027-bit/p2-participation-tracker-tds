@@ -57,6 +57,14 @@ function createStore() {
         await pool.query('ALTER TABLE participants ADD COLUMN IF NOT EXISTS answered_at TIMESTAMPTZ NOT NULL DEFAULT now()');
         // A single site-wide "last changed" time (not linked to any student).
         await pool.query('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TIMESTAMPTZ)');
+        // Count over time for the chart: just (time, total). Never linked to any student.
+        await pool.query('CREATE TABLE IF NOT EXISTS count_history (t TIMESTAMPTZ NOT NULL DEFAULT now(), n INT NOT NULL)');
+        const h = await pool.query('SELECT 1 FROM count_history LIMIT 1');
+        if (!h.rowCount) {
+          // First run: rebuild history from when each current participant was counted.
+          await pool.query(`INSERT INTO count_history (t, n)
+            SELECT answered_at, ROW_NUMBER() OVER (ORDER BY answered_at, id) FROM participants`);
+        }
       },
       async has(id) {
         const r = await pool.query('SELECT 1 FROM participants WHERE id = $1', [id]);
@@ -78,12 +86,17 @@ function createStore() {
       async _touch() {
         await pool.query(`INSERT INTO meta (k, v) VALUES ('last_change', now())
                           ON CONFLICT (k) DO UPDATE SET v = now()`);
+        await pool.query('INSERT INTO count_history (n) SELECT COUNT(*)::int FROM participants');
+      },
+      async history() {
+        const r = await pool.query('SELECT t, n FROM count_history ORDER BY t');
+        return r.rows.map((x) => ({ t: new Date(x.t).getTime(), n: x.n }));
       },
     };
   }
 
   const file = process.env.DATA_FILE || path.join(__dirname, 'data.json');
-  let data = { ids: {}, lastChange: null }; // ids: { hash: answeredAtISO }
+  let data = { ids: {}, lastChange: null, history: [] }; // ids: { hash: answeredAtISO }; history: [[ms, n]]
   return {
     kind: 'file',
     async init() {
@@ -93,10 +106,15 @@ function createStore() {
         else if (d && Array.isArray(d.ids)) data = { ids: Object.fromEntries(d.ids.map((k) => [k, d.lastChange || new Date().toISOString()])), lastChange: d.lastChange };
         else data = { ids: { ...d }, lastChange: Object.values(d).sort().pop() || null };
       } catch { data = { ids: {}, lastChange: null }; }
+      if (!Array.isArray(data.history)) {
+        data.history = Object.values(data.ids).sort().map((t, i) => [new Date(t).getTime(), i + 1]);
+      }
     },
     async has(id) { return Object.prototype.hasOwnProperty.call(data.ids, id); },
-    async add(id) { if (!(await this.has(id))) { data.lastChange = data.ids[id] = new Date().toISOString(); this._save(); } },
-    async remove(id) { if (await this.has(id)) { delete data.ids[id]; data.lastChange = new Date().toISOString(); this._save(); } },
+    async add(id) { if (!(await this.has(id))) { data.lastChange = data.ids[id] = new Date().toISOString(); this._log(); this._save(); } },
+    async remove(id) { if (await this.has(id)) { delete data.ids[id]; data.lastChange = new Date().toISOString(); this._log(); this._save(); } },
+    async history() { return data.history.map(([t, n]) => ({ t, n })); },
+    _log() { data.history.push([Date.now(), Object.keys(data.ids).length]); },
     async stats() { return { count: Object.keys(data.ids).length, lastUpdate: data.lastChange }; },
     _save() { fs.writeFileSync(file, JSON.stringify(data)); },
   };
@@ -114,6 +132,43 @@ async function cachedStats() {
   return value;
 }
 function clearCountCache() { countCache = null; }
+
+// ---------- Count-over-time chart ----------
+// Only the site owner controls the chart, through environment variables on Render:
+//   CHART_ENABLED=false         hide the chart
+//   CHART_BUCKET_MINUTES=60     one point per N minutes (min 5)
+//   CHART_START=<ISO time>      first time shown (default: first recorded change)
+//   CHART_END=<ISO time>        last time shown (default: now, capped at DEADLINE)
+const CHART = {
+  enabled: process.env.CHART_ENABLED !== 'false',
+  bucketMin: Math.max(5, parseInt(process.env.CHART_BUCKET_MINUTES || '60', 10) || 60),
+  start: process.env.CHART_START ? new Date(process.env.CHART_START).getTime() : null,
+  end: process.env.CHART_END ? new Date(process.env.CHART_END).getTime() : null,
+};
+const HISTORY_CACHE_MS = 30000;
+let historyCache = null;
+async function chartSeries() {
+  if (historyCache && Date.now() - historyCache.at < HISTORY_CACHE_MS) return historyCache.value;
+  const rows = await store.history();
+  const step = CHART.bucketMin * 60000;
+  const end = Math.min(CHART.end || Date.now(), Date.now(), new Date(DEADLINE).getTime());
+  let start = CHART.start || (rows.length ? rows[0].t : end);
+  start = Math.floor(start / step) * step;
+  const points = [];
+  if (rows.length && start < end) {
+    const MAX = 600;
+    const stride = Math.ceil((end - start) / step / MAX) * step;
+    let i = 0, n = 0;
+    for (let t = start; ; t = Math.min(t + stride, end)) {
+      while (i < rows.length && rows[i].t <= t) n = rows[i++].n;
+      points.push({ t, n });
+      if (t >= end) break;
+    }
+  }
+  const value = { enabled: true, bucketMinutes: CHART.bucketMin, points };
+  historyCache = { at: Date.now(), value };
+  return value;
+}
 
 // ---------- Sessions (stateless, HMAC-signed cookie) ----------
 function sign(payload) {
@@ -250,6 +305,14 @@ app.post('/api/answered', requireAuth, async (req, res, next) => {
     clearCountCache();
     const { count } = await store.stats();
     res.json({ answered, count });
+  } catch (e) { next(e); }
+});
+
+app.get('/api/history', async (req, res, next) => {
+  try {
+    if (!CHART.enabled) return res.json({ enabled: false, points: [] });
+    res.set('Cache-Control', 'no-store');
+    res.json(await chartSeries());
   } catch (e) { next(e); }
 });
 

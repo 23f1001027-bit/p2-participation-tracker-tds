@@ -272,3 +272,67 @@ footer a { color: inherit; }
 footer { max-width: 760px; margin: 0 auto; line-height: 1.6; }
 footer p { margin: 0 0 8px; }
 footer strong { color: var(--ink); }
+
+/* ---------- Hero illustration: people building it together ---------- */
+:root { --grid: #e6dfd1; }
+[data-theme="dark"] { --grid: #2f2f2f; }
+.hero { display: grid; grid-template-columns: 1fr minmax(240px, 430px); column-gap: 16px; align-items: end; }
+.hero > .eyebrow, .hero > h1 { grid-column: 1; }
+.hero-art { grid-column: 2; grid-row: 1 / span 2; align-self: end; margin-bottom: 30px; margin-right: -20px; }
+.crew { width: 100%; height: auto; display: block; overflow: visible; }
+.crew .wave { transform-origin: 312px 158px; animation: wave 2.6s ease-in-out infinite; }
+.crew .bob { animation: bobsm 3.2s ease-in-out infinite; }
+.crew .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 2.4s ease-in-out infinite; }
+.crew .t2 { animation-delay: .8s; } .crew .t3 { animation-delay: 1.5s; }
+@keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(14deg); } 80% { transform: rotate(-6deg); } 90% { transform: rotate(10deg); } }
+@keyframes bobsm { 50% { transform: translateY(-4px); } }
+@keyframes twinkle { 50% { transform: scale(.6) rotate(20deg); opacity: .6; } }
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-art { grid-column: 1; grid-row: auto; max-width: 300px; margin: 0 0 18px; }
+}
+
+/* Cheering person peeking into the counter */
+.deco.cheer { width: clamp(90px, 13vw, 120px); right: 12px; bottom: -14px; animation: none; }
+.cheer .cheer-arms { transform-origin: 60px 90px; animation: cheer 1.8s ease-in-out infinite; }
+@keyframes cheer { 50% { transform: translateY(-5px) scaleY(1.04); } }
+.count-line { padding-right: 110px; }
+@media (max-width: 640px) { .count-line { padding-right: 70px; } }
+
+/* ---------- Spread the word ---------- */
+.share, .chart-box { margin-top: 24px; }
+.section-title { margin: 0 0 12px; font-size: clamp(26px, 4vw, 38px); font-weight: 900; font-stretch: 125%; letter-spacing: -.02em; text-transform: uppercase; line-height: 1; }
+.share p { margin: 0 0 10px; font-size: 16px; line-height: 1.55; max-width: 640px; }
+.share-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.share-btn { display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); font-weight: 800; font-size: 15px; }
+.share-status { min-height: 1.5em; margin-top: 12px; color: var(--green); font-weight: 700; }
+
+/* ---------- Count-over-time chart ---------- */
+.chart-summary { margin: 0 0 16px; font-size: 16px; line-height: 1.5; }
+.chart { position: relative; width: 100%; outline: none; border-radius: 8px; touch-action: pan-y; }
+.chart:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+.chart svg { display: block; width: 100%; height: auto; }
+.c-grid { stroke: var(--grid); stroke-width: 1; }
+.c-base { stroke: var(--muted); stroke-width: 1; }
+.c-label { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+.c-area { fill: var(--blue); opacity: .12; }
+.c-line { fill: none; stroke: var(--blue); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.c-dot { fill: var(--blue); stroke: var(--card); stroke-width: 2; }
+.c-end { fill: var(--ink); font-weight: 900; font-stretch: 125%; font-size: 16px; }
+.c-hair { stroke: var(--ink); stroke-width: 1; opacity: .5; }
+.c-tip {
+  position: absolute; pointer-events: none; z-index: 2;
+  background: var(--card); color: var(--ink);
+  border: var(--line); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink);
+  padding: 8px 12px; white-space: nowrap; font-size: 13px; line-height: 1.35;
+}
+.c-tip strong { display: block; font-size: 15px; font-weight: 900; }
+.c-tip span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.chart-table { margin-top: 18px; font-size: 14px; }
+.chart-table summary { cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.chart-table table { margin-top: 12px; border-collapse: collapse; width: 100%; max-width: 420px; }
+.chart-table th, .chart-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grid); }
+.chart-table td:last-child, .chart-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.chart-table tbody { display: block; max-height: 260px; overflow-y: auto; }
+.chart-table thead, .chart-table tbody tr { display: table; width: 100%; table-layout: fixed; }
+.chart svg { overflow: visible; }

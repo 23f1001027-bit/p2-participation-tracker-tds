@@ -36,3 +36,16 @@ Open http://localhost:3000. Add `http://localhost:3000` and `http://localhost` t
 ## Deploy
 
 See **[DEPLOY.md](DEPLOY.md)** for the Google Cloud and Render steps.
+
+## Count-over-time chart (owner controls)
+
+The chart at the bottom of the page is read-only for visitors: they can hover or tap to read values, and open it as a table, but there are no filters or zoom. Only the site owner can change what it shows, by setting these environment variables on Render (service → **Environment**, then save; the site restarts):
+
+| Variable | Default | What it does |
+|---|---|---|
+| `CHART_ENABLED` | `true` | Set to `false` to hide the chart |
+| `CHART_BUCKET_MINUTES` | `60` | One point per N minutes (minimum 5). Smaller = more detail |
+| `CHART_START` | first recorded change | Earliest time shown, e.g. `2026-12-04T00:00:00+05:30` |
+| `CHART_END` | now (capped at `DEADLINE`) | Latest time shown |
+
+History is stored as `(time, total count)` pairs in the `count_history` table, with nothing linked to any student. On first run it is rebuilt from existing participants' `answered_at` times (undos made before then aren't in that rebuilt part).

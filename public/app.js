@@ -210,3 +210,188 @@ boot().catch(() => {
   $('view-login').hidden = false;
   showError($('login-error'), 'Could not reach the server. Refresh in a moment (the free server takes ~30s to wake up).');
 });
+
+// ---------- Spread the word ----------
+(function setupShare() {
+  const url = location.origin + '/';
+  const text = 'How many of us will answer the TDS Project 2 Participation question? '
+    + 'See the live count, and add yourself once you\'ve answered in the bot (IITM BS students only):';
+  $('share-wa').href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url);
+  $('share-tg').href = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+
+  const status = (msg) => {
+    $('share-status').textContent = msg;
+    clearTimeout(status.t);
+    status.t = setTimeout(() => { $('share-status').textContent = ''; }, 3000);
+  };
+  async function copy() {
+    try { await navigator.clipboard.writeText(url); status('Link copied! Paste it in your groups.'); }
+    catch (e) { status('Copy this link: ' + url); }
+  }
+  $('share-copy').addEventListener('click', copy);
+  $('share-native').addEventListener('click', async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: 'P2 Participation Tracker', text, url }); } catch (e) { /* closed */ }
+    } else {
+      copy();
+    }
+  });
+})();
+
+// ---------- Count over time (read-only chart) ----------
+const IST = 'Asia/Kolkata';
+const fmtDay = new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'short', day: 'numeric', month: 'short' });
+const fmtHour = new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', hour12: true });
+const fmtFull = new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+const IST_OFFSET = 330 * 60000;
+const DAY = 86400000;
+let chartData = null;
+
+function niceMax(v) {
+  if (v <= 4) return 4;
+  const pow = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * pow >= v) return m * pow;
+  return 10 * pow;
+}
+function people(n) { return n.toLocaleString('en-IN') + (n === 1 ? ' person' : ' people'); }
+function svgEl(tag, attrs, parent) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+function drawChart() {
+  const host = $('chart');
+  const pts = chartData && chartData.points;
+  if (!pts || pts.length < 2) return;
+  host.innerHTML = '';
+  const W = Math.max(280, host.clientWidth);
+  const H = W < 520 ? 220 : 280;
+  const m = { top: 16, right: W < 520 ? 56 : 64, bottom: 30, left: 40 };
+  const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const yMax = niceMax(Math.max(...pts.map((p) => p.n)));
+  const x = (t) => m.left + (t1 === t0 ? 0 : ((t - t0) / (t1 - t0)) * iw);
+  const y = (n) => m.top + ih - (n / yMax) * ih;
+
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+    'aria-label': `Line chart of the count over time, from ${people(pts[0].n)} on ${fmtFull.format(t0)} to ${people(pts[pts.length - 1].n)} on ${fmtFull.format(t1)}.` }, host);
+
+  // Gridlines + y labels (clean steps)
+  const ySteps = 4;
+  for (let i = 0; i <= ySteps; i++) {
+    const v = (yMax / ySteps) * i;
+    const yy = Math.round(y(v)) + 0.5;
+    svgEl('line', { x1: m.left, x2: W - m.right, y1: yy, y2: yy, class: i === 0 ? 'c-base' : 'c-grid' }, svg);
+    const lab = svgEl('text', { x: m.left - 8, y: yy + 4, class: 'c-label', 'text-anchor': 'end' }, svg);
+    lab.textContent = Math.round(v).toLocaleString('en-IN');
+  }
+
+  // X labels: one per IST day, or every 6 hours for short ranges
+  const span = t1 - t0;
+  const every = span > 1.5 * DAY ? DAY : 6 * 3600000;
+  let tick = Math.ceil((t0 + IST_OFFSET) / every) * every - IST_OFFSET;
+  const minGap = 64;
+  let lastX = -Infinity;
+  for (; tick <= t1; tick += every) {
+    const xx = x(tick);
+    if (xx - lastX < minGap || xx > W - m.right - 10) continue;
+    lastX = xx;
+    svgEl('line', { x1: Math.round(xx) + 0.5, x2: Math.round(xx) + 0.5, y1: m.top + ih, y2: m.top + ih + 5, class: 'c-base' }, svg);
+    const lab = svgEl('text', { x: xx, y: H - 8, class: 'c-label', 'text-anchor': 'middle' }, svg);
+    lab.textContent = every === DAY ? fmtDay.format(tick).replace(/,/g, '') : fmtHour.format(tick);
+  }
+
+  // Step line + soft area
+  let d = `M${x(pts[0].t)},${y(pts[0].n)}`;
+  for (let i = 1; i < pts.length; i++) d += ` H${x(pts[i].t)} V${y(pts[i].n)}`;
+  svgEl('path', { d: `${d} V${y(0)} H${x(t0)} Z`, class: 'c-area' }, svg);
+  svgEl('path', { d, class: 'c-line' }, svg);
+
+  // End marker + direct label
+  const last = pts[pts.length - 1];
+  svgEl('circle', { cx: x(last.t), cy: y(last.n), r: 5, class: 'c-dot' }, svg);
+  const endLab = svgEl('text', { x: x(last.t) + 10, y: y(last.n) + 5, class: 'c-end' }, svg);
+  endLab.textContent = last.n.toLocaleString('en-IN');
+
+  // Hover / touch / keyboard readout (read-only: no filters or zoom)
+  const hair = svgEl('line', { y1: m.top, y2: m.top + ih, class: 'c-hair', visibility: 'hidden' }, svg);
+  const hdot = svgEl('circle', { r: 5, class: 'c-dot', visibility: 'hidden' }, svg);
+  const tip = document.createElement('div');
+  tip.className = 'c-tip';
+  tip.hidden = true;
+  host.appendChild(tip);
+  const hit = svgEl('rect', { x: m.left, y: m.top, width: iw, height: ih, fill: 'transparent' }, svg);
+  let idx = pts.length - 1;
+  function show(i) {
+    idx = Math.max(0, Math.min(pts.length - 1, i));
+    const p = pts[idx];
+    const px = x(p.t), py = y(p.n);
+    hair.setAttribute('x1', px); hair.setAttribute('x2', px); hair.setAttribute('visibility', 'visible');
+    hdot.setAttribute('cx', px); hdot.setAttribute('cy', py); hdot.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<strong>${people(p.n)}</strong><span>${fmtFull.format(p.t)}</span>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(px - tw / 2, 0), W - tw) + 'px';
+    tip.style.top = Math.max(py - 64, 0) + 'px';
+  }
+  function hide() {
+    hair.setAttribute('visibility', 'hidden'); hdot.setAttribute('visibility', 'hidden'); tip.hidden = true;
+  }
+  function nearest(evt) {
+    const r = svg.getBoundingClientRect();
+    const px = ((evt.clientX - r.left) / r.width) * W;
+    const t = t0 + ((px - m.left) / iw) * (t1 - t0);
+    let best = 0;
+    for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i].t - t) < Math.abs(pts[best].t - t)) best = i;
+    return best;
+  }
+  hit.addEventListener('pointermove', (e) => show(nearest(e)));
+  hit.addEventListener('pointerdown', (e) => show(nearest(e)));
+  hit.addEventListener('pointerleave', hide);
+  host.tabIndex = 0;
+  host.onkeydown = (e) => {
+    if (e.key === 'ArrowLeft') { show(idx - 1); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { show(idx + 1); e.preventDefault(); }
+    if (e.key === 'Escape') hide();
+  };
+  host.onblur = hide;
+}
+
+function fillChartText() {
+  const pts = chartData.points;
+  const last = pts[pts.length - 1];
+  const dayAgo = last.t - DAY;
+  let before = pts[0];
+  for (const p of pts) if (p.t <= dayAgo) before = p;
+  const diff = last.n - before.n;
+  const since = before === pts[0] && pts[0].t > dayAgo ? 'since tracking began' : 'in the last 24 hours';
+  $('chart-summary').textContent = diff > 0
+    ? `${people(diff)} added ${since}. Each step up is someone adding themselves.`
+    : `No change ${since}.`;
+  // Table: only rows where the count changed, plus the latest
+  const rows = [];
+  pts.forEach((p, i) => { if (i === 0 || p.n !== pts[i - 1].n || i === pts.length - 1) rows.push(p); });
+  $('chart-rows').innerHTML = rows.map((p) => `<tr><td>${fmtFull.format(p.t)}</td><td>${p.n.toLocaleString('en-IN')}</td></tr>`).join('');
+}
+
+async function loadChart() {
+  try {
+    const data = await api('/api/history');
+    if (!data.enabled || !data.points || data.points.length < 2) { $('chart-box').hidden = true; return; }
+    chartData = data;
+    $('chart-box').hidden = false;
+    fillChartText();
+    drawChart();
+  } catch (e) { /* keep last chart */ }
+}
+loadChart();
+setInterval(loadChart, 120000);
+if (window.ResizeObserver) {
+  let lastW = 0;
+  new ResizeObserver((entries) => {
+    const w = Math.round(entries[0].contentRect.width);
+    if (w !== lastW) { lastW = w; drawChart(); }
+  }).observe($('chart'));
+}
