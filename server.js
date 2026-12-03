@@ -48,42 +48,50 @@ function createStore() {
     return {
       kind: 'postgres',
       async init() {
-        await pool.query(`CREATE TABLE IF NOT EXISTS participants (
-          id TEXT PRIMARY KEY,
-          answered_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )`);
+        // Each student is ONLY a keyed hash of their email. No names, no emails, no per-person times.
+        await pool.query('CREATE TABLE IF NOT EXISTS participants (id TEXT PRIMARY KEY)');
+        await pool.query('ALTER TABLE participants DROP COLUMN IF EXISTS answered_at');
+        // A single site-wide "last changed" time (not linked to any student).
+        await pool.query('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TIMESTAMPTZ)');
       },
       async has(id) {
         const r = await pool.query('SELECT 1 FROM participants WHERE id = $1', [id]);
         return r.rowCount > 0;
       },
       async add(id) {
-        await pool.query('INSERT INTO participants (id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
+        const r = await pool.query('INSERT INTO participants (id) VALUES ($1) ON CONFLICT DO NOTHING', [id]);
+        if (r.rowCount) await this._touch();
       },
       async remove(id) {
-        await pool.query('DELETE FROM participants WHERE id = $1', [id]);
+        const r = await pool.query('DELETE FROM participants WHERE id = $1', [id]);
+        if (r.rowCount) await this._touch();
       },
       async stats() {
-        const r = await pool.query('SELECT COUNT(*)::int AS n, MAX(answered_at) AS last FROM participants');
+        const r = await pool.query(`SELECT (SELECT COUNT(*)::int FROM participants) AS n,
+                                           (SELECT v FROM meta WHERE k = 'last_change') AS last`);
         return { count: r.rows[0].n, lastUpdate: r.rows[0].last };
+      },
+      async _touch() {
+        await pool.query(`INSERT INTO meta (k, v) VALUES ('last_change', now())
+                          ON CONFLICT (k) DO UPDATE SET v = now()`);
       },
     };
   }
 
   const file = process.env.DATA_FILE || path.join(__dirname, 'data.json');
-  let data = {};
+  let data = { ids: [], lastChange: null };
   return {
     kind: 'file',
     async init() {
-      try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { data = {}; }
+      try {
+        const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+        data = Array.isArray(d.ids) ? d : { ids: Object.keys(d), lastChange: null };
+      } catch { data = { ids: [], lastChange: null }; }
     },
-    async has(id) { return Object.prototype.hasOwnProperty.call(data, id); },
-    async add(id) { if (!data[id]) { data[id] = new Date().toISOString(); this._save(); } },
-    async remove(id) { if (data[id]) { delete data[id]; this._save(); } },
-    async stats() {
-      const times = Object.values(data).sort();
-      return { count: times.length, lastUpdate: times[times.length - 1] || null };
-    },
+    async has(id) { return data.ids.includes(id); },
+    async add(id) { if (!data.ids.includes(id)) { data.ids.push(id); data.lastChange = new Date().toISOString(); this._save(); } },
+    async remove(id) { const i = data.ids.indexOf(id); if (i >= 0) { data.ids.splice(i, 1); data.lastChange = new Date().toISOString(); this._save(); } },
+    async stats() { return { count: data.ids.length, lastUpdate: data.lastChange }; },
     _save() { fs.writeFileSync(file, JSON.stringify(data)); },
   };
 }
@@ -178,7 +186,6 @@ app.post('/auth/google', async (req, res, next) => { try {
   }
   const session = {
     sid: studentId(email),
-    name: String(payload.given_name || payload.name || 'Student').slice(0, 40),
     exp: Date.now() + SESSION_TTL_MS,
   };
   // The page tells students to sign in only after answering in the bot,
@@ -203,7 +210,7 @@ app.get('/api/me', async (req, res, next) => {
   try {
     const s = verify(req.cookies[COOKIE_NAME]);
     if (!s) return res.json({ loggedIn: false });
-    res.json({ loggedIn: true, name: s.name, answered: await store.has(s.sid) });
+    res.json({ loggedIn: true, answered: await store.has(s.sid) });
   } catch (e) { next(e); }
 });
 

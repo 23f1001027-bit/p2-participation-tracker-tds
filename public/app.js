@@ -180,7 +180,6 @@ async function loadMe(forceStopped) {
   $('view-app').hidden = !me.loggedIn;
   $('user').hidden = !me.loggedIn;
   if (me.loggedIn) {
-    $('user-name').textContent = me.name;
     renderStatus();
     tick();
   } else {
