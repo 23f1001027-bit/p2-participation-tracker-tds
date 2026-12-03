@@ -1,0 +1,30 @@
+# One-off load test, run by hand only. Safe to delete.
+name: Load test
+
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Warm up
+        run: curl -fsS --max-time 90 https://p2-participation-tracker.onrender.com/healthz
+      - name: Stepped load on /api/count and /
+        run: |
+          npm i -g autocannon@7 >/dev/null 2>&1
+          URL=https://p2-participation-tracker.onrender.com
+          for C in 10 25 50 100 200; do
+            echo "=== /api/count  connections=$C ==="
+            autocannon -c $C -d 15 --json "$URL/api/count" > r.json 2>/dev/null
+            node -e "const r=require('./r.json');console.log(JSON.stringify({conn:$C,rps:r.requests.average,p50:r.latency.p50,p90:r.latency.p90,p99:r.latency.p99,max:r.latency.max,ok2xx:r['2xx'],non2xx:r.non2xx,errors:r.errors,timeouts:r.timeouts}))"
+            sleep 5
+          done
+          echo "=== page /  connections=50 ==="
+          autocannon -c 50 -d 15 --json "$URL/" > r.json 2>/dev/null
+          node -e "const r=require('./r.json');console.log(JSON.stringify({page:true,rps:r.requests.average,p50:r.latency.p50,p99:r.latency.p99,non2xx:r.non2xx,errors:r.errors,timeouts:r.timeouts}))"
