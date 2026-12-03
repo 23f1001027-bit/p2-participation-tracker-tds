@@ -44,7 +44,12 @@ function createStore() {
     const pool = new Pool({
       connectionString: process.env.DATABASE_URL,
       ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false,
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 30000,
     });
+    // If the database drops an idle connection (maintenance, restarts), log it and carry on.
+    // Without this listener Node treats it as an uncaught error and the server exits.
+    pool.on('error', (err) => console.error('[db] idle connection error (recovering):', err.message));
     return {
       kind: 'postgres',
       async init() {
@@ -235,6 +240,17 @@ app.use((req, res, next) => {
   next();
 });
 
+// Until the database is ready, routes that need it answer 503 instead of crashing.
+// The page itself, /api/config and /healthz keep working throughout.
+let storeReady = false;
+app.use((req, res, next) => {
+  if (storeReady) return next();
+  const needsDb = (req.path.startsWith('/api/') && req.path !== '/api/config') || req.path.startsWith('/auth/');
+  if (!needsDb) return next();
+  res.set('Retry-After', '5');
+  res.status(503).json({ error: 'The tracker is starting up. Try again in a few seconds.' });
+});
+
 app.get('/api/config', (req, res) => {
   res.json({ clientId: GOOGLE_CLIENT_ID, domain: ALLOWED_DOMAIN, deadline: DEADLINE });
 });
@@ -325,9 +341,19 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong. Try again.' });
 });
 
-store.init().then(() => {
-  app.listen(PORT, () => console.log(`Tracker on :${PORT} (storage: ${store.kind})`));
-}).catch((e) => {
-  console.error('Failed to initialise storage', e);
-  process.exit(1);
-});
+process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
+
+// Open the port straight away, then keep trying the database until it answers.
+// A database that is briefly unreachable (e.g. Render maintenance) no longer crashes the server.
+app.listen(PORT, () => console.log(`Tracker on :${PORT} (storage: ${store.kind})`));
+(async function initStorage(attempt = 1) {
+  try {
+    await store.init();
+    storeReady = true;
+    console.log(`[db] storage ready${attempt > 1 ? ` after ${attempt} attempts` : ''}`);
+  } catch (e) {
+    const wait = Math.min(30000, 2000 * attempt);
+    console.error(`[db] storage not ready (attempt ${attempt}): ${e.message}. Retrying in ${wait / 1000}s`);
+    setTimeout(() => initStorage(attempt + 1), wait);
+  }
+})();
