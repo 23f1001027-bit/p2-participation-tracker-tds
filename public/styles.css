@@ -400,10 +400,11 @@ footer strong { color: var(--ink); }
   animation: fadein .2s ease;
 }
 .doggo-backdrop[hidden] { display: none !important; }
-.doggo-card { width: min(440px, 100%); text-align: center; animation: popin .35s cubic-bezier(.2, 1.4, .4, 1); }
+.doggo-backdrop { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+.doggo-card { width: min(440px, 100%); min-width: 0; justify-self: center; text-align: center; animation: popin .35s cubic-bezier(.2, 1.4, .4, 1); }
 .doggo-stage { position: relative; cursor: pointer; padding-top: 34px; }
 .carlos { width: 100%; max-width: 340px; height: auto; overflow: visible; }
-.doggo-text { font-size: 19px; line-height: 1.45; margin: 10px 0 20px; }
+.doggo-text { overflow-wrap: break-word; font-size: 19px; line-height: 1.45; margin: 10px 0 20px; }
 .doggo-text strong { font-weight: 900; font-stretch: 112%; }
 
 .yip {
@@ -457,6 +458,11 @@ footer strong { color: var(--ink); }
 }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes popin { from { opacity: 0; transform: scale(.85) translateY(10px); } }
+@media (max-width: 400px) {
+  .doggo-card { padding: 20px 16px; }
+  .doggo-text { font-size: 17px; }
+  .yip { font-size: 15px; padding: 5px 11px; }
+}
 @media (prefers-reduced-motion: reduce) { .yip { opacity: 1; transform: none; } }
 
 /* ---------- Pettable Carlos in the counter ---------- */
@@ -504,17 +510,23 @@ footer strong { color: var(--ink); }
 
 @media (max-width: 640px) {
   .count-line { padding-right: 0; }
-  .pat-wrap { position: relative; right: auto; bottom: auto; width: 180px; margin: 18px 0 -8px auto; }
-  /* On phones the bubble sits to Carlos's left, so it never covers the count text */
+  /* On phones Carlos and his bubble share a row inside the card, so the bubble
+     never covers the count text and never runs off the screen edge. */
+  .pat-wrap {
+    position: relative; right: auto; bottom: auto; width: 100%; margin: 18px 0 -8px;
+    display: flex; align-items: flex-end; justify-content: flex-end; gap: 14px;
+  }
+  .pat-carlos { flex: none; width: clamp(130px, 48%, 180px); }
   .pat-tip {
-    right: calc(100% + 8px); bottom: 18px; margin: 0; width: min(170px, calc(100vw - 260px));
-    min-width: 130px; font-size: 13px; padding: 8px 10px; transform-origin: bottom right;
+    position: relative; right: auto; bottom: auto; margin: 0 0 16px; width: auto; max-width: 190px;
+    flex: 0 1 auto; min-width: 0; font-size: 13px; padding: 8px 10px; transform-origin: bottom right;
   }
   .pat-tip::after {
     right: -12px; bottom: 14px; border-width: 0 0 10px 12px;
     border-color: transparent transparent transparent var(--ink);
   }
 }
+@media (max-width: 360px) { .pat-tip { font-size: 12px; padding: 7px 8px; } }
 
 /* ---------- Hidden napping Carlos in the footer ---------- */
 .nap-wrap { margin: 14px 0 0; }
@@ -531,3 +543,8 @@ footer strong { color: var(--ink); }
   opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
 }
 .nap:hover .nap-tip, .nap:focus-visible .nap-tip { opacity: 1; transform: translate(0, -50%); }
+@media (max-width: 640px) {
+  /* On phones the nap tooltip sits above Carlos so it can't widen the page */
+  .nap-tip { left: 50%; top: auto; bottom: calc(100% + 6px); transform: translate(-50%, 4px); }
+  .nap:hover .nap-tip, .nap:focus-visible .nap-tip { transform: translate(-50%, 0); }
+}
