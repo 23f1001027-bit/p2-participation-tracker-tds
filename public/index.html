@@ -389,6 +389,70 @@
     </section>
   </main>
 
+  <!-- Carlos the site doggo: thank-you after each sign-in -->
+  <div class="doggo-backdrop" id="doggo" hidden>
+    <div class="box doggo-card" role="dialog" aria-modal="true" aria-labelledby="doggo-text">
+      <div class="doggo-stage" aria-hidden="true">
+        <div class="yip">Yip!</div>
+        <svg class="carlos" viewBox="0 0 240 140">
+          <defs>
+            <filter id="hs-dog" x="-20%" y="-20%" width="150%" height="150%">
+              <feOffset in="SourceAlpha" dx="4" dy="4" result="o"/>
+              <feFlood style="flood-color: var(--ink)"/>
+              <feComposite in2="o" operator="in" result="s"/>
+              <feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <ellipse class="dog-shadow" cx="120" cy="130" rx="86" ry="6" fill="var(--ink)" opacity=".15"/>
+          <g class="dog">
+            <!-- tail -->
+            <g class="dog-tail">
+              <path d="M46 70 q-18 -6 -24 -26" fill="none" stroke="var(--ink)" stroke-width="13" stroke-linecap="round"/>
+              <path d="M46 70 q-18 -6 -24 -26" fill="none" stroke="#b5652f" stroke-width="7" stroke-linecap="round"/>
+            </g>
+            <!-- back legs -->
+            <rect x="56" y="86" width="15" height="30" rx="6" fill="#9a5226" stroke="var(--ink)" stroke-width="3.5"/>
+            <rect x="76" y="86" width="15" height="30" rx="6" fill="#b5652f" stroke="var(--ink)" stroke-width="3.5"/>
+            <!-- front legs -->
+            <rect x="148" y="86" width="15" height="30" rx="6" fill="#9a5226" stroke="var(--ink)" stroke-width="3.5"/>
+            <rect x="168" y="86" width="15" height="30" rx="6" fill="#b5652f" stroke="var(--ink)" stroke-width="3.5"/>
+            <path d="M58 114 h11 M78 114 h11 M150 114 h11 M170 114 h11" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+            <!-- long sausage body -->
+            <g filter="url(#hs-dog)">
+              <rect x="40" y="54" width="156" height="46" rx="23" fill="#b5652f" stroke="var(--ink)" stroke-width="4"/>
+            </g>
+            <path d="M150 92 q20 4 34 -8" fill="none" stroke="#e8a46a" stroke-width="9" stroke-linecap="round"/>
+            <path d="M70 62 q30 -6 60 0" fill="none" stroke="#d7864b" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+            <!-- collar + tag -->
+            <path d="M172 52 q6 22 -2 46" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M172 52 q6 22 -2 46" fill="none" stroke="#ff5fa2" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="176" cy="96" r="7" fill="#ffcf26" stroke="var(--ink)" stroke-width="3"/>
+            <text x="176" y="99.5" text-anchor="middle" font-size="9" font-weight="900" fill="#111" font-family="Archivo, sans-serif">C</text>
+            <!-- head -->
+            <g class="dog-head">
+              <ellipse cx="190" cy="48" rx="24" ry="22" fill="#b5652f" stroke="var(--ink)" stroke-width="4"/>
+              <!-- long snout -->
+              <path d="M200 40 h22 q14 0 14 12 q0 12 -14 12 h-24 z" fill="#c9773d" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+              <ellipse cx="233" cy="47" rx="6" ry="5" fill="#111"/>
+              <circle cx="231" cy="45.5" r="1.6" fill="#fff"/>
+              <!-- mouth: closed, and open for the yip -->
+              <path class="mouth-closed" d="M214 58 q6 4 12 0" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+              <path class="mouth-open" d="M212 57 q8 12 18 0 z" fill="#c2304f" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+              <!-- eye -->
+              <circle cx="196" cy="38" r="4.5" fill="#111"/>
+              <circle cx="197.5" cy="36.5" r="1.6" fill="#fff"/>
+              <path d="M190 30 q6 -4 12 0" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="206" cy="52" r="4" fill="#ff5fa2" opacity=".5"/>
+              <!-- floppy ear -->
+              <path class="dog-ear" d="M180 32 q-16 2 -16 22 q0 14 10 16 q10 -2 12 -16 q2 -14 -6 -22z" fill="#7c3f1c" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <p class="doggo-text" id="doggo-text"><strong>Carlos the site doggo</strong> says thank you for contributing!</p>
+      <button class="primary" id="doggo-close" type="button">Aww, you&rsquo;re welcome</button>
+    </div>
+  </div>
   <div class="banner">Tracking stops at 10 p.m. IST · Sunday 6 December</div>
   <footer>
     <p><strong>Disclaimer.</strong> This is an unofficial, student-made site for the TDS Project&nbsp;2 assignment only. It is not affiliated with, endorsed by, or run by IIT Madras or the TDS course team.</p>

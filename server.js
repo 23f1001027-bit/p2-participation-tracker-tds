@@ -141,12 +141,12 @@ function clearCountCache() { countCache = null; }
 // ---------- Count-over-time chart ----------
 // Only the site owner controls the chart, through environment variables on Render:
 //   CHART_ENABLED=false         hide the chart
-//   CHART_BUCKET_MINUTES=60     one point per N minutes (min 5)
+//   CHART_BUCKET_MINUTES=360    one point per N minutes (min 5); 360 = four 6-hour blocks a day
 //   CHART_START=<ISO time>      first time shown (default: first recorded change)
 //   CHART_END=<ISO time>        last time shown (default: now, capped at DEADLINE)
 const CHART = {
   enabled: process.env.CHART_ENABLED !== 'false',
-  bucketMin: Math.max(5, parseInt(process.env.CHART_BUCKET_MINUTES || '60', 10) || 60),
+  bucketMin: Math.max(5, parseInt(process.env.CHART_BUCKET_MINUTES || '360', 10) || 360),
   start: process.env.CHART_START ? new Date(process.env.CHART_START).getTime() : null,
   end: process.env.CHART_END ? new Date(process.env.CHART_END).getTime() : null,
 };
@@ -158,7 +158,9 @@ async function chartSeries() {
   const step = CHART.bucketMin * 60000;
   const end = Math.min(CHART.end || Date.now(), Date.now(), new Date(DEADLINE).getTime());
   let start = CHART.start || (rows.length ? rows[0].t : end);
-  start = Math.floor(start / step) * step;
+  // Align blocks to India time (00:00, 06:00, 12:00, 18:00 IST for 6-hour blocks).
+  const IST_OFFSET = 330 * 60000;
+  start = Math.floor((start + IST_OFFSET) / step) * step - IST_OFFSET;
   const points = [];
   if (rows.length && start < end) {
     const MAX = 600;
@@ -346,6 +348,22 @@ process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', 
 // Open the port straight away, then keep trying the database until it answers.
 // A database that is briefly unreachable (e.g. Render maintenance) no longer crashes the server.
 app.listen(PORT, () => console.log(`Tracker on :${PORT} (storage: ${store.kind})`));
+
+// ---------- Keep the free Render instance awake ----------
+// Render puts free services to sleep after 15 idle minutes. Visiting our own public URL every
+// 10 minutes counts as traffic, so it stays awake. Render sets RENDER_EXTERNAL_URL itself;
+// set KEEP_AWAKE=false to turn this off. It stops on its own 2 hours after DEADLINE.
+const SELF_URL = process.env.RENDER_EXTERNAL_URL;
+if (SELF_URL && process.env.KEEP_AWAKE !== 'false') {
+  const stopAt = new Date(DEADLINE).getTime() + 2 * 3600 * 1000;
+  const timer = setInterval(async () => {
+    if (Date.now() > stopAt) { clearInterval(timer); console.log('[keep-awake] stopped after deadline'); return; }
+    try { await fetch(SELF_URL.replace(/\/$/, '') + '/healthz', { signal: AbortSignal.timeout(20000) }); }
+    catch (e) { console.error('[keep-awake] ping failed:', e.message); }
+  }, 10 * 60 * 1000);
+  timer.unref();
+  console.log('[keep-awake] pinging', SELF_URL, 'every 10 minutes');
+}
 (async function initStorage(attempt = 1) {
   try {
     await store.init();

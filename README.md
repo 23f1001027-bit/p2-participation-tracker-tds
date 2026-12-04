@@ -44,8 +44,12 @@ The chart at the bottom of the page is read-only for visitors: they can hover or
 | Variable | Default | What it does |
 |---|---|---|
 | `CHART_ENABLED` | `true` | Set to `false` to hide the chart |
-| `CHART_BUCKET_MINUTES` | `60` | One point per N minutes (minimum 5). Smaller = more detail |
+| `CHART_BUCKET_MINUTES` | `360` | One point per N minutes (minimum 5). 360 = four 6-hour blocks a day, aligned to IST |
 | `CHART_START` | first recorded change | Earliest time shown, e.g. `2026-12-04T00:00:00+05:30` |
 | `CHART_END` | now (capped at `DEADLINE`) | Latest time shown |
 
 History is stored as `(time, total count)` pairs in the `count_history` table, with nothing linked to any student. On first run it is rebuilt from existing participants' `answered_at` times (undos made before then aren't in that rebuilt part).
+
+## Staying awake on Render's free plan
+
+The server pings its own public URL (`RENDER_EXTERNAL_URL`, set by Render) every 10 minutes so the free instance never sleeps. It stops by itself 2 hours after `DEADLINE`. Set `KEEP_AWAKE=false` to turn it off. The GitHub Actions keep-awake workflow is kept as a backup, but GitHub runs scheduled jobs on a best-effort basis.

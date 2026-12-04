@@ -64,6 +64,7 @@ async function onCredential(response) {
     await api('/auth/google', { method: 'POST', body: JSON.stringify({ credential: response.credential }) });
     await loadMe();
     refreshCount();
+    showDoggo();
   } catch (e) {
     if (e.status === 403 && /stopped/i.test(e.message)) return loadMe(true);
     showError($('login-error'), e.message);
@@ -261,6 +262,27 @@ function svgEl(tag, attrs, parent) {
   return el;
 }
 
+// Monotone cubic interpolation (Fritsch–Carlson) -> SVG path
+function smoothPath(p) {
+  const n = p.length;
+  if (n < 3) return 'M' + p.map((q) => q.join(',')).join(' L');
+  const dx = [], m = [], t = new Array(n);
+  for (let i = 0; i < n - 1; i++) { dx[i] = p[i + 1][0] - p[i][0]; m[i] = dx[i] ? (p[i + 1][1] - p[i][1]) / dx[i] : 0; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
+    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+  }
+  let d = `M${p[0][0]},${p[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += ` C${p[i][0] + h},${p[i][1] + t[i] * h} ${p[i + 1][0] - h},${p[i + 1][1] - t[i + 1] * h} ${p[i + 1][0]},${p[i + 1][1]}`;
+  }
+  return d;
+}
+
 function drawChart() {
   const host = $('chart');
   const pts = chartData && chartData.points;
@@ -303,11 +325,16 @@ function drawChart() {
     lab.textContent = every === DAY ? fmtDay.format(tick).replace(/,/g, '') : fmtHour.format(tick);
   }
 
-  // Step line + soft area
-  let d = `M${x(pts[0].t)},${y(pts[0].n)}`;
-  for (let i = 1; i < pts.length; i++) d += ` H${x(pts[i].t)} V${y(pts[i].n)}`;
-  svgEl('path', { d: `${d} V${y(0)} H${x(t0)} Z`, class: 'c-area' }, svg);
+  // Smooth line + soft area. Monotone curve: it bends smoothly but never overshoots,
+  // so it can't suggest a dip or a peak the data doesn't have.
+  const xy = pts.map((p) => [x(p.t), y(p.n)]);
+  const d = smoothPath(xy);
+  svgEl('path', { d: `${d} L${xy[xy.length - 1][0]},${y(0)} L${xy[0][0]},${y(0)} Z`, class: 'c-area' }, svg);
   svgEl('path', { d, class: 'c-line' }, svg);
+  // One small dot per 6-hour block (skip if points get too dense to read)
+  if (iw / pts.length >= 14) {
+    for (let i = 0; i < pts.length - 1; i++) svgEl('circle', { cx: xy[i][0], cy: xy[i][1], r: 3.5, class: 'c-pt' }, svg);
+  }
 
   // End marker + direct label
   const last = pts[pts.length - 1];
@@ -368,7 +395,7 @@ function fillChartText() {
   const diff = last.n - before.n;
   const since = before === pts[0] && pts[0].t > dayAgo ? 'since tracking began' : 'in the last 24 hours';
   $('chart-summary').textContent = diff > 0
-    ? `${people(diff)} added ${since}. Each step up is someone adding themselves.`
+    ? `${people(diff)} added ${since}. Each dot shows the count at that time (one every 6 hours).`
     : `No change ${since}.`;
   // Table: only rows where the count changed, plus the latest
   const rows = [];
@@ -395,3 +422,25 @@ if (window.ResizeObserver) {
     if (w !== lastW) { lastW = w; drawChart(); }
   }).observe($('chart'));
 }
+
+// ---------- Carlos the site doggo (thank-you after every sign-in) ----------
+let doggoLastFocus = null;
+function showDoggo() {
+  const el = $('doggo');
+  doggoLastFocus = document.activeElement;
+  el.hidden = false;
+  el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
+  setTimeout(() => $('doggo-close').focus(), 50);
+}
+function hideDoggo() {
+  $('doggo').hidden = true;
+  $('doggo').classList.remove('play');
+  if (doggoLastFocus && doggoLastFocus.focus) doggoLastFocus.focus();
+}
+$('doggo-close').addEventListener('click', hideDoggo);
+$('doggo').addEventListener('click', (e) => { if (e.target === $('doggo')) hideDoggo(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('doggo').hidden) hideDoggo(); });
+// Tapping Carlos makes him yip again
+document.querySelector('.doggo-stage').addEventListener('click', () => {
+  const el = $('doggo'); el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
+});

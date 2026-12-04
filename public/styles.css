@@ -375,3 +375,71 @@ footer strong { color: var(--ink); }
 .tag-split { background: var(--card); }
 .tag-split .w-guess { color: var(--orange); }
 .tag-split .w-guessers { color: var(--blue); }
+.c-pt { fill: var(--blue); stroke: var(--card); stroke-width: 2; }
+
+/* ---------- Carlos the site doggo ---------- */
+.doggo-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(17, 17, 17, .45);
+  animation: fadein .2s ease;
+}
+.doggo-backdrop[hidden] { display: none !important; }
+.doggo-card { width: min(440px, 100%); text-align: center; animation: popin .35s cubic-bezier(.2, 1.4, .4, 1); }
+.doggo-stage { position: relative; cursor: pointer; padding-top: 34px; }
+.carlos { width: 100%; max-width: 340px; height: auto; overflow: visible; }
+.doggo-text { font-size: 19px; line-height: 1.45; margin: 10px 0 20px; }
+.doggo-text strong { font-weight: 900; font-stretch: 112%; }
+
+.yip {
+  position: absolute; top: 0; right: 6%;
+  padding: 6px 14px; border: var(--line); border-radius: 16px; box-shadow: 3px 3px 0 var(--ink);
+  background: var(--yellow); color: #111;
+  font-weight: 900; font-stretch: 125%; text-transform: uppercase; font-size: 18px;
+  opacity: 0; transform: scale(.3) rotate(-10deg); transform-origin: bottom left;
+}
+.yip::after {
+  content: ''; position: absolute; left: 14px; bottom: -12px;
+  border-width: 12px 10px 0 0; border-style: solid; border-color: var(--ink) transparent transparent transparent;
+}
+
+.carlos .mouth-open { opacity: 0; }
+.carlos .dog-tail { transform-box: view-box; transform-origin: 46px 70px; animation: wag .35s ease-in-out infinite alternate; }
+.carlos .dog, .carlos .dog-head, .carlos .dog-ear { transform-box: view-box; }
+.carlos .dog-head { transform-origin: 186px 60px; }
+.carlos .dog-ear { transform-origin: 178px 32px; }
+.carlos .dog { transform-origin: 120px 116px; }
+
+/* The yip: hop twice, head tilts up, ear flops, mouth opens, bubble pops */
+.doggo-backdrop.play .carlos .dog { animation: hop .9s ease-out 1; }
+.doggo-backdrop.play .carlos .dog-head { animation: yiphead .9s ease-out 1; }
+.doggo-backdrop.play .carlos .dog-ear { animation: flop .9s ease-out 1; }
+.doggo-backdrop.play .carlos .mouth-open { animation: mouth .9s steps(1) 1; }
+.doggo-backdrop.play .carlos .mouth-closed { animation: mouthc .9s steps(1) 1; }
+.doggo-backdrop.play .carlos .dog-shadow { animation: shadow .9s ease-out 1; transform-box: fill-box; transform-origin: center; }
+.doggo-backdrop.play .yip { animation: yip 1.6s ease-out 1 forwards; }
+
+@keyframes wag { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+@keyframes hop {
+  0% { transform: translateY(0) scaleY(1); }
+  10% { transform: translateY(0) scaleY(.92) scaleX(1.03); }
+  25% { transform: translateY(-22px) scaleY(1.04); }
+  40% { transform: translateY(0) scaleY(.95); }
+  55% { transform: translateY(-12px); }
+  70%, 100% { transform: translateY(0) scaleY(1); }
+}
+@keyframes yiphead { 0%, 100% { transform: rotate(0); } 20%, 60% { transform: rotate(-12deg); } }
+@keyframes flop { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-38deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-22deg); } }
+@keyframes mouth { 0% { opacity: 0; } 15% { opacity: 1; } 45% { opacity: 0; } 55% { opacity: 1; } 75% { opacity: 0; } }
+@keyframes mouthc { 0% { opacity: 1; } 15% { opacity: 0; } 45% { opacity: 1; } 55% { opacity: 0; } 75% { opacity: 1; } }
+@keyframes shadow { 25% { transform: scaleX(.75); opacity: .08; } 55% { transform: scaleX(.88); } }
+@keyframes yip {
+  0% { opacity: 0; transform: scale(.3) rotate(-10deg); }
+  12% { opacity: 1; transform: scale(1.15) rotate(4deg); }
+  22% { transform: scale(1) rotate(-2deg); }
+  80% { opacity: 1; transform: scale(1) rotate(-2deg); }
+  100% { opacity: 0; transform: scale(.9) translateY(-6px); }
+}
+@keyframes fadein { from { opacity: 0; } }
+@keyframes popin { from { opacity: 0; transform: scale(.85) translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .yip { opacity: 1; transform: none; } }
