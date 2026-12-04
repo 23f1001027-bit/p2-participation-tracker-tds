@@ -54,6 +54,22 @@ body {
   color: var(--ink); text-decoration: none;
   font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: .02em; font-size: 15px;
 }
+.brand-bar { opacity: .45; margin: 0 .15em; }
+.brand svg { flex: none; }
+@media (max-width: 640px) {
+  .topbar { gap: 12px; }
+  .brand { font-size: 11px; line-height: 1.25; gap: 8px; min-width: 0; }
+  .top-right { gap: 12px; flex: none; }
+  .brand-bar { display: none; }
+  .brand-text { display: flex; flex-direction: column; }
+  .topbar { padding-left: 16px; padding-right: 16px; }
+  .brand { font-size: 10.5px; }
+  .user { flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; }
+  .user .link { font-size: 12px; }
+  .theme-toggle { width: 34px; height: 34px; }
+  .theme-toggle svg { width: 17px; height: 17px; }
+  #howdy { max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .top-right { display: flex; align-items: center; gap: 18px; }
 .theme-toggle {
   display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
