@@ -58,29 +58,10 @@ function renderGoogleButton() {
   });
 }
 
-// First name for the greeting. It is read from Google's sign-in token right here in the
-// browser and kept only in this browser's storage; the server never stores it.
-const NAME_KEY = 'p2t_first_name';
-function rememberFirstName(credential) {
-  try {
-    const b64 = credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const json = decodeURIComponent(atob(b64).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
-    const p = JSON.parse(json);
-    const first = String(p.given_name || (p.name || '').split(' ')[0] || '').trim().slice(0, 40);
-    if (first) localStorage.setItem(NAME_KEY, first); else localStorage.removeItem(NAME_KEY);
-  } catch { /* greeting falls back to plain "Howdy!" */ }
-}
-function renderHowdy() {
-  let first = '';
-  try { first = localStorage.getItem(NAME_KEY) || ''; } catch {}
-  $('howdy').textContent = first ? `Howdy, ${first}!` : 'Howdy!';
-}
-
 async function onCredential(response) {
   showError($('login-error'), '');
   try {
     await api('/auth/google', { method: 'POST', body: JSON.stringify({ credential: response.credential }) });
-    rememberFirstName(response.credential);
     await loadMe();
     refreshCount();
     showDoggo();
@@ -96,7 +77,7 @@ function trackingStopped() {
 
 $('logout').addEventListener('click', async () => {
   await api('/auth/logout', { method: 'POST', body: '{}' }).catch(() => {});
-  try { localStorage.removeItem(NAME_KEY); } catch {}
+  try { localStorage.removeItem('p2t_first_name'); } catch {}
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   await loadMe();
 });
@@ -200,7 +181,6 @@ async function loadMe(forceStopped) {
   $('view-login').hidden = me.loggedIn;
   $('view-app').hidden = !me.loggedIn;
   $('user').hidden = !me.loggedIn;
-  if (me.loggedIn) renderHowdy();
   if (me.loggedIn) {
     renderStatus();
     tick();
