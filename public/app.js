@@ -240,9 +240,10 @@ boot().catch(() => {
   });
 })();
 
-// ---------- Count over time (read-only chart) ----------
+// ---------- Sign-ins per block (read-only chart) ----------
 const IST = 'Asia/Kolkata';
 const fmtDay = new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'short', day: 'numeric', month: 'short' });
+const fmtDate = new Intl.DateTimeFormat('en-IN', { timeZone: IST, day: 'numeric', month: 'short' });
 const fmtHour = new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', hour12: true });
 const fmtFull = new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
 const IST_OFFSET = 330 * 60000;
@@ -263,46 +264,63 @@ function svgEl(tag, attrs, parent) {
   return el;
 }
 
-// Monotone cubic interpolation (Fritsch–Carlson) -> SVG path
-function smoothPath(p) {
-  const n = p.length;
-  if (n < 3) return 'M' + p.map((q) => q.join(',')).join(' L');
-  const dx = [], m = [], t = new Array(n);
-  for (let i = 0; i < n - 1; i++) { dx[i] = p[i + 1][0] - p[i][0]; m[i] = dx[i] ? (p[i + 1][1] - p[i][1]) / dx[i] : 0; }
-  t[0] = m[0]; t[n - 1] = m[n - 2];
-  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
-  for (let i = 0; i < n - 1; i++) {
-    if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
-    const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
-    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
-  }
-  let d = `M${p[0][0]},${p[0][1]}`;
-  for (let i = 0; i < n - 1; i++) {
-    const h = dx[i] / 3;
-    d += ` C${p[i][0] + h},${p[i][1] + t[i] * h} ${p[i + 1][0] - h},${p[i + 1][1] - t[i + 1] * h} ${p[i + 1][0]},${p[i + 1][1]}`;
-  }
-  return d;
+// "6 p.m." style hour labels in IST
+function hourLabel(t) {
+  const d = new Date(t + IST_OFFSET);
+  let h = d.getUTCHours(); const mi = d.getUTCMinutes();
+  const ap = h < 12 ? 'a.m.' : 'p.m.';
+  h = h % 12 || 12;
+  return mi ? `${h}:${String(mi).padStart(2, '0')} ${ap}` : `${h} ${ap}`;
+}
+function blockRange(t) {
+  const step = chartData.bucketMinutes * 60000;
+  return `${fmtDay.format(t).replace(/,/g, '')}, ${hourLabel(t)} – ${hourLabel(t + step)}`;
+}
+function signIns(n) { return n.toLocaleString('en-IN') + (n === 1 ? ' sign-in' : ' sign-ins'); }
+
+// Time-of-day groups (IST) for the "when do people have time" breakdown
+const TOD = [
+  { name: 'Late night', range: '12 a.m. – 6 a.m.' },
+  { name: 'Morning', range: '6 a.m. – 12 p.m.' },
+  { name: 'Afternoon', range: '12 p.m. – 6 p.m.' },
+  { name: 'Evening', range: '6 p.m. – 12 a.m.' },
+];
+function todIndex(t) { return Math.floor(new Date(t + IST_OFFSET).getUTCHours() / 6); }
+
+function roundedTop(x0, y0, w, h, r) {
+  r = Math.min(r, w / 2, h);
+  return `M${x0},${y0 + h} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + w - r} Q${x0 + w},${y0} ${x0 + w},${y0 + r} V${y0 + h} Z`;
 }
 
 function drawChart() {
   const host = $('chart');
-  const pts = chartData && chartData.points;
-  if (!pts || pts.length < 2) return;
+  const bl = chartData && chartData.blocks;
+  if (!bl || !bl.length) return;
   host.innerHTML = '';
   const W = Math.max(280, host.clientWidth);
   const H = W < 520 ? 220 : 280;
-  const m = { top: 16, right: W < 520 ? 56 : 64, bottom: 30, left: 40 };
+  const m = { top: 22, right: 8, bottom: 30, left: 36 };
   const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
-  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
-  const yMax = niceMax(Math.max(...pts.map((p) => p.n)));
-  const x = (t) => m.left + (t1 === t0 ? 0 : ((t - t0) / (t1 - t0)) * iw);
+  const step = chartData.bucketMinutes * 60000;
+  const peak = Math.max(...bl.map((b) => b.n));
+  const yMax = niceMax(Math.max(peak, 1));
+  const ySteps = [4, 5, 3, 2].find((k) => yMax % k === 0) || 4;
+  const band = iw / bl.length;
+  const gap = Math.min(4, Math.max(1, band * 0.2));
+  const bw = Math.max(1, band - gap);
+  const bx = (i) => m.left + i * band + gap / 2;
   const y = (n) => m.top + ih - (n / yMax) * ih;
+  const busiest = peak > 0 ? bl.findIndex((b) => b.n === peak) : -1;
 
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
-    'aria-label': `Line chart of the count over time, from ${people(pts[0].n)} on ${fmtFull.format(t0)} to ${people(pts[pts.length - 1].n)} on ${fmtFull.format(t1)}.` }, host);
+    'aria-label': `Bar chart of sign-ins per ${chartData.bucketMinutes / 60}-hour block, from ${fmtFull.format(bl[0].t)}.` +
+      (busiest >= 0 ? ` The busiest block was ${blockRange(bl[busiest].t)} with ${signIns(peak)}.` : '') }, host);
+  const defs = svgEl('defs', {}, svg);
+  const pat = svgEl('pattern', { id: 'c-hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+  svgEl('rect', { width: 6, height: 6, class: 'c-hatch-bg' }, pat);
+  svgEl('line', { x1: 0, y1: 0, x2: 0, y2: 6, class: 'c-hatch-line' }, pat);
 
-  // Gridlines + y labels (clean steps)
-  const ySteps = 4;
+  // Gridlines + y labels (whole numbers only)
   for (let i = 0; i <= ySteps; i++) {
     const v = (yMax / ySteps) * i;
     const yy = Math.round(y(v)) + 0.5;
@@ -311,69 +329,62 @@ function drawChart() {
     lab.textContent = Math.round(v).toLocaleString('en-IN');
   }
 
-  // X labels: one per IST day, or every 6 hours for short ranges
-  const span = t1 - t0;
-  const every = span > 1.5 * DAY ? DAY : 6 * 3600000;
-  let tick = Math.ceil((t0 + IST_OFFSET) / every) * every - IST_OFFSET;
-  const minGap = 64;
-  let lastX = -Infinity;
-  for (; tick <= t1; tick += every) {
-    const xx = x(tick);
-    if (xx - lastX < minGap || xx > W - m.right - 10) continue;
-    lastX = xx;
-    svgEl('line', { x1: Math.round(xx) + 0.5, x2: Math.round(xx) + 0.5, y1: m.top + ih, y2: m.top + ih + 5, class: 'c-base' }, svg);
-    const lab = svgEl('text', { x: xx, y: H - 8, class: 'c-label', 'text-anchor': 'middle' }, svg);
-    lab.textContent = every === DAY ? fmtDay.format(tick).replace(/,/g, '') : fmtHour.format(tick);
-  }
+  // Day boundaries (IST midnight) + a day label under each day
+  const dayStarts = [];
+  bl.forEach((b, i) => { if ((b.t + IST_OFFSET) % DAY === 0 || i === 0) dayStarts.push(i); });
+  const perDay = Math.max(1, Math.round(DAY / step));
+  const short = band * perDay < 80; // narrow screens: "1 Dec" instead of "Tue 1 Dec"
+  const fmtDayLabel = short ? fmtDate : fmtDay;
+  const labelEvery = Math.max(1, Math.ceil((short ? 46 : 80) / (band * perDay)));
+  dayStarts.forEach((i, k) => {
+    const xx = Math.round(m.left + i * band) + 0.5;
+    if (i > 0) svgEl('line', { x1: xx, x2: xx, y1: m.top, y2: m.top + ih + 5, class: 'c-day' }, svg);
+    if (k % labelEvery) return;
+    const nextI = dayStarts[k + 1] != null ? dayStarts[k + 1] : bl.length;
+    const cx = m.left + ((i + nextI) / 2) * band;
+    if (cx < m.left + 20 && nextI - i < perDay / 2) return; // partial first day: too narrow to label
+    const lab = svgEl('text', { x: Math.min(Math.max(cx, m.left + (short ? 18 : 28)), W - m.right - (short ? 18 : 28)), y: H - 8, class: 'c-label', 'text-anchor': 'middle' }, svg);
+    lab.textContent = fmtDayLabel.format(bl[i].t).replace(/,/g, '');
+  });
 
-  // Smooth line + soft area. Monotone curve: it bends smoothly but never overshoots,
-  // so it can't suggest a dip or a peak the data doesn't have.
-  const xy = pts.map((p) => [x(p.t), y(p.n)]);
-  const d = smoothPath(xy);
-  svgEl('path', { d: `${d} L${xy[xy.length - 1][0]},${y(0)} L${xy[0][0]},${y(0)} Z`, class: 'c-area' }, svg);
-  svgEl('path', { d, class: 'c-line' }, svg);
-  // One small dot per 6-hour block (skip if points get too dense to read)
-  if (iw / pts.length >= 14) {
-    for (let i = 0; i < pts.length - 1; i++) svgEl('circle', { cx: xy[i][0], cy: xy[i][1], r: 3.5, class: 'c-pt' }, svg);
+  // Bars (the ongoing block is hatched: it is still filling up)
+  bl.forEach((b, i) => {
+    if (!b.n) return;
+    const top = y(b.n);
+    svgEl('path', { d: roundedTop(bx(i), top, bw, m.top + ih - top, bw >= 8 ? 4 : bw / 3),
+      class: 'c-bar' + (b.ongoing ? ' c-bar-now' : '') }, svg);
+  });
+  // Label only the busiest block
+  if (busiest >= 0) {
+    const lab = svgEl('text', { x: Math.min(Math.max(bx(busiest) + bw / 2, m.left + 10), W - m.right - 10), y: y(peak) - 7, class: 'c-end', 'text-anchor': 'middle' }, svg);
+    lab.textContent = peak.toLocaleString('en-IN');
   }
-
-  // End marker + direct label
-  const last = pts[pts.length - 1];
-  svgEl('circle', { cx: x(last.t), cy: y(last.n), r: 5, class: 'c-dot' }, svg);
-  const endLab = svgEl('text', { x: x(last.t) + 10, y: y(last.n) + 5, class: 'c-end' }, svg);
-  endLab.textContent = last.n.toLocaleString('en-IN');
 
   // Hover / touch / keyboard readout (read-only: no filters or zoom)
-  const hair = svgEl('line', { y1: m.top, y2: m.top + ih, class: 'c-hair', visibility: 'hidden' }, svg);
-  const hdot = svgEl('circle', { r: 5, class: 'c-dot', visibility: 'hidden' }, svg);
+  const hl = svgEl('rect', { y: m.top, height: ih, width: band, class: 'c-hl', visibility: 'hidden' }, svg);
+  svg.insertBefore(hl, svg.querySelector('.c-bar') || null);
   const tip = document.createElement('div');
   tip.className = 'c-tip';
   tip.hidden = true;
   host.appendChild(tip);
   const hit = svgEl('rect', { x: m.left, y: m.top, width: iw, height: ih, fill: 'transparent' }, svg);
-  let idx = pts.length - 1;
+  let idx = bl.length - 1;
   function show(i) {
-    idx = Math.max(0, Math.min(pts.length - 1, i));
-    const p = pts[idx];
-    const px = x(p.t), py = y(p.n);
-    hair.setAttribute('x1', px); hair.setAttribute('x2', px); hair.setAttribute('visibility', 'visible');
-    hdot.setAttribute('cx', px); hdot.setAttribute('cy', py); hdot.setAttribute('visibility', 'visible');
-    tip.innerHTML = `<strong>${people(p.n)}</strong><span>${fmtFull.format(p.t)}</span>`;
+    idx = Math.max(0, Math.min(bl.length - 1, i));
+    const b = bl[idx];
+    hl.setAttribute('x', m.left + idx * band); hl.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<strong>${signIns(b.n)}${b.ongoing ? ' so far' : ''}</strong><span>${blockRange(b.t)}</span>`;
     tip.hidden = false;
     const tw = tip.offsetWidth;
+    const px = bx(idx) + bw / 2;
     tip.style.left = Math.min(Math.max(px - tw / 2, 0), W - tw) + 'px';
-    tip.style.top = Math.max(py - 64, 0) + 'px';
+    tip.style.top = Math.max(y(b.n) - 64, 0) + 'px';
   }
-  function hide() {
-    hair.setAttribute('visibility', 'hidden'); hdot.setAttribute('visibility', 'hidden'); tip.hidden = true;
-  }
+  function hide() { hl.setAttribute('visibility', 'hidden'); tip.hidden = true; }
   function nearest(evt) {
     const r = svg.getBoundingClientRect();
     const px = ((evt.clientX - r.left) / r.width) * W;
-    const t = t0 + ((px - m.left) / iw) * (t1 - t0);
-    let best = 0;
-    for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i].t - t) < Math.abs(pts[best].t - t)) best = i;
-    return best;
+    return Math.floor((px - m.left) / band);
   }
   hit.addEventListener('pointermove', (e) => show(nearest(e)));
   hit.addEventListener('pointerdown', (e) => show(nearest(e)));
@@ -388,26 +399,43 @@ function drawChart() {
 }
 
 function fillChartText() {
-  const pts = chartData.points;
-  const last = pts[pts.length - 1];
-  const dayAgo = last.t - DAY;
-  let before = pts[0];
-  for (const p of pts) if (p.t <= dayAgo) before = p;
-  const diff = last.n - before.n;
-  const since = before === pts[0] && pts[0].t > dayAgo ? 'since tracking began' : 'in the last 24 hours';
-  $('chart-summary').textContent = diff > 0
-    ? `${people(diff)} added ${since}. Each dot shows the count at that time (one every 6 hours).`
-    : `No change ${since}.`;
-  // Table: only rows where the count changed, plus the latest
-  const rows = [];
-  pts.forEach((p, i) => { if (i === 0 || p.n !== pts[i - 1].n || i === pts.length - 1) rows.push(p); });
-  $('chart-rows').innerHTML = rows.map((p) => `<tr><td>${fmtFull.format(p.t)}</td><td>${p.n.toLocaleString('en-IN')}</td></tr>`).join('');
+  const bl = chartData.blocks;
+  const total = bl.reduce((a, b) => a + b.n, 0);
+  const peak = Math.max(...bl.map((b) => b.n));
+  const hours = chartData.bucketMinutes / 60;
+  const blockWord = Number.isInteger(hours) ? `${hours}-hour block` : `${chartData.bucketMinutes}-minute block`;
+  const parts = [`Each bar shows how many students signed in during one ${blockWord} (IST).`];
+  if (bl.some((b) => b.ongoing && b.n > 0)) parts[0] += ' The striped bar is the block happening now.';
+  if (peak > 0) {
+    const b = bl.find((x) => x.n === peak);
+    parts.push(`Busiest so far: ${blockRange(b.t)}, with ${signIns(peak)}.`);
+  }
+  // Time-of-day breakdown: only when blocks fit inside the 6-hour parts of the day
+  const tod = $('chart-tod');
+  if (total > 0 && 360 % chartData.bucketMinutes === 0) {
+    const sums = [0, 0, 0, 0];
+    bl.forEach((b) => { sums[todIndex(b.t)] += b.n; });
+    const top = sums.indexOf(Math.max(...sums));
+    parts.push(`Across all days, most people sign in during the ${TOD[top].name.toLowerCase()} (${TOD[top].range}).`);
+    tod.innerHTML = TOD.map((g, i) => {
+      const pct = Math.round((sums[i] / total) * 100);
+      return `<li class="${i === top ? 'top' : ''}"><span class="tod-name">${g.name}</span><span class="tod-range">${g.range}</span>` +
+        `<span class="tod-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>` +
+        `<span class="tod-val"><strong>${pct}%</strong> · ${signIns(sums[i])}</span></li>`;
+    }).join('');
+    tod.hidden = false;
+  } else {
+    tod.hidden = true;
+  }
+  $('chart-summary').textContent = parts.join(' ');
+  $('chart-rows').innerHTML = bl.slice().reverse().map((b) =>
+    `<tr><td>${blockRange(b.t)}${b.ongoing ? ' (so far)' : ''}</td><td>${b.n.toLocaleString('en-IN')}</td></tr>`).join('');
 }
 
 async function loadChart() {
   try {
     const data = await api('/api/history');
-    if (!data.enabled || !data.points || data.points.length < 2) { $('chart-box').hidden = true; return; }
+    if (!data.enabled || !data.blocks || !data.blocks.length) { $('chart-box').hidden = true; return; }
     chartData = data;
     $('chart-box').hidden = false;
     fillChartText();

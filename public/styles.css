@@ -330,6 +330,12 @@ footer strong { color: var(--ink); }
 .c-grid { stroke: var(--grid); stroke-width: 1; }
 .c-base { stroke: var(--muted); stroke-width: 1; }
 .c-label { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+.c-bar { fill: var(--blue); }
+.c-hatch-bg { fill: var(--card); }
+.c-hatch-line { stroke: var(--blue); stroke-width: 3; }
+.c-bar.c-bar-now { fill: url(#c-hatch); stroke: var(--blue); stroke-width: 1.5; }
+.c-day { stroke: var(--grid); stroke-width: 1; stroke-dasharray: 3 3; }
+.c-hl { fill: var(--ink); opacity: .06; }
 .c-area { fill: var(--blue); opacity: .12; }
 .c-line { fill: none; stroke: var(--blue); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .c-dot { fill: var(--blue); stroke: var(--card); stroke-width: 2; }
@@ -343,6 +349,23 @@ footer strong { color: var(--ink); }
 }
 .c-tip strong { display: block; font-size: 15px; font-weight: 900; }
 .c-tip span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.tod-title { margin: 22px 0 10px; font-size: 15px; font-weight: 900; font-stretch: 112%; }
+.tod-title:has(+ .tod[hidden]) { display: none; }
+.tod { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tod li { display: grid; grid-template-columns: 7.5em 10em 1fr 10em; align-items: center; gap: 12px; font-size: 14px; }
+.tod-name { font-weight: 800; }
+.tod-range { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.tod-bar { height: 10px; border-radius: 6px; background: var(--grid); overflow: hidden; }
+.tod-bar span { display: block; height: 100%; background: var(--blue); border-radius: 6px; }
+.tod-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tod-val strong { color: var(--ink); }
+.tod li.top .tod-name::after { content: ' ★'; color: var(--orange); }
+@media (max-width: 640px) {
+  .tod li { grid-template-columns: 1fr auto; row-gap: 4px; }
+  .tod-range { grid-column: 1; grid-row: 2; }
+  .tod-bar { grid-column: 1 / -1; grid-row: 3; }
+  .tod-val { grid-column: 2; grid-row: 1; }
+}
 .chart-table { margin-top: 18px; font-size: 14px; }
 .chart-table summary { cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .chart-table table { margin-top: 12px; border-collapse: collapse; width: 100%; max-width: 420px; }

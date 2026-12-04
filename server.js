@@ -141,7 +141,7 @@ function clearCountCache() { countCache = null; }
 // ---------- Count-over-time chart ----------
 // Only the site owner controls the chart, through environment variables on Render:
 //   CHART_ENABLED=false         hide the chart
-//   CHART_BUCKET_MINUTES=360    one point per N minutes (min 5); 360 = four 6-hour blocks a day
+//   CHART_BUCKET_MINUTES=360    one bar per N minutes (min 5); 360 = four 6-hour blocks a day
 //   CHART_START=<ISO time>      first time shown (default: first recorded change)
 //   CHART_END=<ISO time>        last time shown (default: now, capped at DEADLINE)
 const CHART = {
@@ -154,25 +154,32 @@ const HISTORY_CACHE_MS = 30000;
 let historyCache = null;
 async function chartSeries() {
   if (historyCache && Date.now() - historyCache.at < HISTORY_CACHE_MS) return historyCache.value;
+  // Sign-ins per block. count_history holds the total after every change, so each
+  // step up is one sign-in (undos are steps down and are not counted as activity).
   const rows = await store.history();
-  const step = CHART.bucketMin * 60000;
-  const end = Math.min(CHART.end || Date.now(), Date.now(), new Date(DEADLINE).getTime());
-  let start = CHART.start || (rows.length ? rows[0].t : end);
+  const deadline = new Date(DEADLINE).getTime();
+  const now = Date.now();
+  const end = Math.min(CHART.end || now, now, deadline);
   // Align blocks to India time (00:00, 06:00, 12:00, 18:00 IST for 6-hour blocks).
   const IST_OFFSET = 330 * 60000;
+  let step = CHART.bucketMin * 60000;
+  let start = CHART.start || (rows.length ? rows[0].t : end);
+  const MAX_BLOCKS = 400;
+  if ((end - start) / step > MAX_BLOCKS) step = Math.ceil((end - start) / MAX_BLOCKS / step) * step;
   start = Math.floor((start + IST_OFFSET) / step) * step - IST_OFFSET;
-  const points = [];
+  const blocks = [];
   if (rows.length && start < end) {
-    const MAX = 600;
-    const stride = Math.ceil((end - start) / step / MAX) * step;
-    let i = 0, n = 0;
-    for (let t = start; ; t = Math.min(t + stride, end)) {
-      while (i < rows.length && rows[i].t <= t) n = rows[i++].n;
-      points.push({ t, n });
-      if (t >= end) break;
+    for (let t = start; t < end; t += step) blocks.push({ t, n: 0, ongoing: end === now && t + step > now });
+    let prev = 0;
+    for (const r of rows) {
+      const up = r.n - prev;
+      prev = r.n;
+      if (up <= 0 || r.t < start || r.t > end) continue;
+      const i = Math.min(blocks.length - 1, Math.floor((r.t - start) / step));
+      blocks[i].n += up;
     }
   }
-  const value = { enabled: true, bucketMinutes: CHART.bucketMin, points };
+  const value = { enabled: true, bucketMinutes: step / 60000, blocks };
   historyCache = { at: Date.now(), value };
   return value;
 }
@@ -328,7 +335,7 @@ app.post('/api/answered', requireAuth, async (req, res, next) => {
 
 app.get('/api/history', async (req, res, next) => {
   try {
-    if (!CHART.enabled) return res.json({ enabled: false, points: [] });
+    if (!CHART.enabled) return res.json({ enabled: false, blocks: [] });
     res.set('Cache-Control', 'no-store');
     res.json(await chartSeries());
   } catch (e) { next(e); }

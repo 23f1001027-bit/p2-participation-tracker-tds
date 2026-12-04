@@ -381,14 +381,16 @@
     </section>
 
     <section class="box chart-box" id="chart-box" hidden>
-      <div class="box-head"><span>Count over time</span><span>Times in IST</span></div>
-      <h2 class="section-title">How the count has grown</h2>
+      <div class="box-head"><span>Sign-ins over time</span><span>Times in IST</span></div>
+      <h2 class="section-title">When are people signing in?</h2>
       <p class="chart-summary" id="chart-summary"></p>
       <div class="chart" id="chart"></div>
+      <h3 class="tod-title">By time of day</h3>
+      <ul class="tod" id="chart-tod" hidden></ul>
       <details class="chart-table">
         <summary>Show as a table</summary>
         <table>
-          <thead><tr><th scope="col">Time (IST)</th><th scope="col">People counted</th></tr></thead>
+          <thead><tr><th scope="col">Block (IST)</th><th scope="col">Sign-ins</th></tr></thead>
           <tbody id="chart-rows"></tbody>
         </table>
       </details>

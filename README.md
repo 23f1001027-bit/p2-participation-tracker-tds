@@ -4,7 +4,7 @@ A small site for the TDS Project 2 **Participation Guess** question:
 
 > How many students with @ds.study.iitm.ac.in emails will answer this question by the end of Sunday, 6 December 2026 (India time)?
 
-Students sign in with Google. Only `@ds.study.iitm.ac.in` accounts are accepted. Students sign in only after sending `/answer participation N` to the bot, and signing in counts them (they can undo it). Anyone can see the live count of unique students, and nothing else.
+Students sign in with Google. Only `@ds.study.iitm.ac.in` accounts are accepted. Students sign in only after sending their answer to the bot, and signing in counts them (they can undo it). Anyone can see the live count of unique students, and nothing else.
 
 ## How it works
 
@@ -37,18 +37,18 @@ Open http://localhost:3000. Add `http://localhost:3000` and `http://localhost` t
 
 See **[DEPLOY.md](DEPLOY.md)** for the Google Cloud and Render steps.
 
-## Count-over-time chart (owner controls)
+## Sign-ins chart (owner controls)
 
-The chart at the bottom of the page is read-only for visitors: they can hover or tap to read values, and open it as a table, but there are no filters or zoom. Only the site owner can change what it shows, by setting these environment variables on Render (service → **Environment**, then save; the site restarts):
+The chart at the bottom of the page shows how many students signed in during each block (default: four 6-hour blocks a day, IST), the busiest block, and a time-of-day breakdown (late night, morning, afternoon, evening). Sign-ins later undone still count as activity. It is read-only for visitors: they can hover or tap to read values, and open it as a table, but there are no filters or zoom. Only the site owner can change what it shows, by setting these environment variables on Render (service → **Environment**, then save; the site restarts):
 
 | Variable | Default | What it does |
 |---|---|---|
 | `CHART_ENABLED` | `true` | Set to `false` to hide the chart |
-| `CHART_BUCKET_MINUTES` | `360` | One point per N minutes (minimum 5). 360 = four 6-hour blocks a day, aligned to IST |
+| `CHART_BUCKET_MINUTES` | `360` | One bar per N minutes (minimum 5). 360 = four 6-hour blocks a day, aligned to IST. The time-of-day breakdown shows only when N divides 360 |
 | `CHART_START` | first recorded change | Earliest time shown, e.g. `2026-12-04T00:00:00+05:30` |
 | `CHART_END` | now (capped at `DEADLINE`) | Latest time shown |
 
-History is stored as `(time, total count)` pairs in the `count_history` table, with nothing linked to any student. On first run it is rebuilt from existing participants' `answered_at` times (undos made before then aren't in that rebuilt part).
+History is stored as `(time, total count)` pairs; each step up in the total is one sign-in in the `count_history` table, with nothing linked to any student. On first run it is rebuilt from existing participants' `answered_at` times (undos made before then aren't in that rebuilt part).
 
 ## Staying awake on Render's free plan
 
