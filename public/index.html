@@ -258,56 +258,62 @@
       <p class="count-line"><span class="count" id="count" aria-live="polite">–</span>
         <span class="count-label"><span id="count-noun">people have</span> answered the Participation question</span></p>
       <div class="box-foot" id="updated">&nbsp;</div>
-      <svg class="deco cheer" viewBox="0 0 140 140" aria-hidden="true">
-  <defs>
-    <filter id="hs2" x="-20%" y="-20%" width="150%" height="150%">
-      <feOffset in="SourceAlpha" dx="3" dy="3" result="o"/>
-      <feFlood style="flood-color: var(--ink)"/>
-      <feComposite in2="o" operator="in" result="s"/>
-      <feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <clipPath id="c-torso"><rect x="38" y="84" width="64" height="70" rx="26"/></clipPath>
-  </defs>
-  <!-- confetti -->
-  <g class="confetti" stroke="var(--ink)" stroke-width="2">
-    <rect x="12" y="14" width="10" height="5" rx="1" fill="#ff5fa2" transform="rotate(-30 17 16)"/>
-    <rect x="116" y="10" width="10" height="5" rx="1" fill="#12b3a0" transform="rotate(25 121 12)"/>
-    <rect x="64" y="4" width="9" height="5" rx="1" fill="#ffcf26" transform="rotate(10 68 6)"/>
-    <circle cx="124" cy="48" r="3.5" fill="#d7f74a"/>
-    <circle cx="10" cy="52" r="3.5" fill="#7b4fd6"/>
-  </g>
-  <g class="cheer-arms">
-    <path d="M50 98 L32 66 L28 40" fill="none" stroke="var(--ink)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M50 98 L32 66 L28 40" fill="none" stroke="#e0a878" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M50 98 L38 76" stroke="#7b4fd6" stroke-width="13" stroke-linecap="round"/>
-    <path d="M29 50 l1 -8" stroke="#d7f74a" stroke-width="13"/>
-    <circle cx="28" cy="34" r="9" fill="#e0a878" stroke="var(--ink)" stroke-width="3"/>
-    <path d="M90 98 L108 66 L112 40" fill="none" stroke="var(--ink)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M90 98 L108 66 L112 40" fill="none" stroke="#e0a878" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M90 98 L102 76" stroke="#7b4fd6" stroke-width="13" stroke-linecap="round"/>
-    <path d="M111 50 l-1 -8" stroke="#d7f74a" stroke-width="13"/>
-    <circle cx="112" cy="34" r="9" fill="#e0a878" stroke="var(--ink)" stroke-width="3"/>
-  </g>
-  <!-- colour-block top -->
-  <g filter="url(#hs2)">
-    <g clip-path="url(#c-torso)">
-      <rect x="30" y="80" width="80" height="80" fill="#12b3a0"/>
-      <path d="M30 112 L110 92 V104 L30 124 Z" fill="#ff5fa2"/>
-      <path d="M30 124 L110 104 V110 L30 130 Z" fill="#fff"/>
-    </g>
-    <rect x="38" y="84" width="64" height="70" rx="26" fill="none" stroke="var(--ink)" stroke-width="3.5"/>
-  </g>
-  <path d="M60 86 l10 10 l10 -10" fill="#fff" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
-  <!-- head -->
-  <path d="M84 40 q22 -14 24 6 q-8 -6 -18 2z" fill="#2a1d14" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="70" cy="62" r="21" fill="#e0a878" stroke="var(--ink)" stroke-width="3.5"/>
-  <path d="M49 58 q4 -22 24 -20 q16 2 18 18 q-10 -8 -22 -6 q-10 2 -20 8z" fill="#2a1d14" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="86" cy="36" r="6" fill="#ff5fa2" stroke="var(--ink)" stroke-width="2.5"/>
-  <path d="M59 62 q4 -4 8 0 M73 62 q4 -4 8 0" fill="none" stroke="#2a1d14" stroke-width="3" stroke-linecap="round"/>
-  <path d="M62 70 q8 10 16 0 z" fill="#c2304f" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
-  <circle cx="57" cy="70" r="3" fill="#ff5fa2" opacity=".6"/><circle cx="83" cy="70" r="3" fill="#ff5fa2" opacity=".6"/>
-  <circle cx="49" cy="70" r="4" fill="none" stroke="#ffcf26" stroke-width="2.5"/>
-</svg>
+      <div class="pat-wrap">
+        <div class="pat-tip" id="pat-tip" role="status" aria-live="polite">Thanks for giving Carlos a head pat, he really likes them!</div>
+        <button class="pat-carlos" id="pat-carlos" type="button" aria-label="Give Carlos the site doggo a head pat" aria-describedby="pat-tip">
+          <svg class="carlos carlos-mini" viewBox="0 0 250 150" aria-hidden="true" focusable="false">
+            <defs>
+              <filter id="hs-dog2" x="-20%" y="-20%" width="150%" height="150%">
+                <feOffset in="SourceAlpha" dx="4" dy="4" result="o"/>
+                <feFlood style="flood-color: var(--ink)"/>
+                <feComposite in2="o" operator="in" result="s"/>
+                <feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <!-- hearts that float up when patted -->
+            <g class="hearts" fill="#ff5fa2" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round">
+              <path class="h1" d="M180 16 c-4 -8 -16 -6 -14 4 c1 6 14 14 14 14 c0 0 13 -8 14 -14 c2 -10 -10 -12 -14 -4z"/>
+              <path class="h2" d="M214 30 c-3 -6 -12 -4 -10 3 c1 4 10 10 10 10 c0 0 9 -6 10 -10 c2 -7 -7 -9 -10 -3z"/>
+              <path class="h3" d="M150 34 c-3 -6 -11 -4 -10 3 c1 4 10 9 10 9 c0 0 9 -5 10 -9 c1 -7 -7 -9 -10 -3z"/>
+            </g>
+            <g class="dog" transform="translate(0 10)">
+              <g class="dog-tail">
+                <path d="M46 70 q-18 -6 -24 -26" fill="none" stroke="var(--ink)" stroke-width="13" stroke-linecap="round"/>
+                <path d="M46 70 q-18 -6 -24 -26" fill="none" stroke="#b5652f" stroke-width="7" stroke-linecap="round"/>
+              </g>
+              <rect x="56" y="86" width="15" height="30" rx="6" fill="#9a5226" stroke="var(--ink)" stroke-width="3.5"/>
+              <rect x="76" y="86" width="15" height="30" rx="6" fill="#b5652f" stroke="var(--ink)" stroke-width="3.5"/>
+              <rect x="148" y="86" width="15" height="30" rx="6" fill="#9a5226" stroke="var(--ink)" stroke-width="3.5"/>
+              <rect x="168" y="86" width="15" height="30" rx="6" fill="#b5652f" stroke="var(--ink)" stroke-width="3.5"/>
+              <g filter="url(#hs-dog2)">
+                <rect x="40" y="54" width="156" height="46" rx="23" fill="#b5652f" stroke="var(--ink)" stroke-width="4"/>
+              </g>
+              <path d="M150 92 q20 4 34 -8" fill="none" stroke="#e8a46a" stroke-width="9" stroke-linecap="round"/>
+              <path d="M70 62 q30 -6 60 0" fill="none" stroke="#d7864b" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+              <path d="M172 52 q6 22 -2 46" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round"/>
+              <path d="M172 52 q6 22 -2 46" fill="none" stroke="#ff5fa2" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="176" cy="96" r="7" fill="#ffcf26" stroke="var(--ink)" stroke-width="3"/>
+              <text x="176" y="99.5" text-anchor="middle" font-size="9" font-weight="900" fill="#111" font-family="Archivo, sans-serif">C</text>
+              <g class="dog-head">
+                <ellipse cx="190" cy="48" rx="24" ry="22" fill="#b5652f" stroke="var(--ink)" stroke-width="4"/>
+                <path d="M200 40 h22 q14 0 14 12 q0 12 -14 12 h-24 z" fill="#c9773d" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+                <ellipse cx="233" cy="47" rx="6" ry="5" fill="#111"/>
+                <circle cx="231" cy="45.5" r="1.6" fill="#fff"/>
+                <path class="mouth-closed" d="M214 58 q6 4 12 0" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+                <g class="happy-mouth">
+                  <path d="M212 57 q8 12 18 0 z" fill="#c2304f" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M218 62 q4 9 9 0" fill="#ff8fb3" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+                </g>
+                <g class="eye-open"><circle cx="196" cy="38" r="4.5" fill="#111"/><circle cx="197.5" cy="36.5" r="1.6" fill="#fff"/></g>
+                <path class="eye-happy" d="M190 40 q6 -8 12 0" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M190 30 q6 -4 12 0" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+                <circle class="blush" cx="206" cy="52" r="4" fill="#ff5fa2" opacity=".5"/>
+                <path class="dog-ear" d="M180 32 q-16 2 -16 22 q0 14 10 16 q10 -2 12 -16 q2 -14 -6 -22z" fill="#7c3f1c" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/>
+              </g>
+            </g>
+          </svg>
+        </button>
+      </div>
     </div>
 
     <aside class="warning" role="note">
@@ -458,6 +464,25 @@
     <p><strong>Disclaimer.</strong> This is an unofficial, student-made site for the TDS Project&nbsp;2 assignment only. It is not affiliated with, endorsed by, or run by IIT Madras or the TDS course team.</p>
     <p>Signing in only checks that you have an IITM BS student account. We don&rsquo;t collect or keep your name, email, or any other Google account data. The only thing saved is an anonymous one-way code, so nobody is counted twice. Counts are self-reported and may not match official numbers.</p>
     <p><a href="/privacy">Privacy &amp; terms</a> · <a href="https://t.me/tdsiitmbot" target="_blank" rel="noopener">Telegram bot</a></p>
+    <p class="nap-wrap">
+      <span class="nap" tabindex="0" aria-label="A tiny Carlos, napping">
+        <svg viewBox="0 0 120 52" aria-hidden="true" focusable="false">
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 40 q-14 -2 -12 -14 q2 -6 8 -4"/>
+            <path d="M20 46 h66 q14 0 14 -10 q0 -12 -14 -12 h-56 q-12 0 -12 12 q0 10 12 10"/>
+            <path d="M86 26 q4 -10 14 -10 q10 0 12 10 q10 2 8 10 q-2 6 -12 6 h-10"/>
+            <path d="M98 18 q-8 2 -8 12 q0 8 6 8 q5 -1 6 -8"/>
+            <path d="M104 30 q3 2 6 0"/>
+            <circle cx="118" cy="34" r="1.5" fill="currentColor"/>
+            <path d="M84 46 q6 -4 16 -2 M30 46 q6 -4 14 -2"/>
+          </g>
+          <g class="zzz" fill="currentColor" font-family="Archivo, sans-serif" font-weight="800">
+            <text x="104" y="10" font-size="9">z</text><text x="112" y="5" font-size="7">z</text>
+          </g>
+        </svg>
+        <span class="nap-tip">shh&hellip; Carlos is napping</span>
+      </span>
+    </p>
   </footer>
 </body>
 </html>

@@ -444,3 +444,17 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('dogg
 document.querySelector('.doggo-stage').addEventListener('click', () => {
   const el = $('doggo'); el.classList.remove('play'); void el.offsetWidth; el.classList.add('play');
 });
+
+// ---------- Head pats for Carlos (hover on desktop, tap on phones) ----------
+(function () {
+  const btn = $('pat-carlos');
+  const wrap = btn.closest('.pat-wrap');
+  let t = null;
+  function pat() {
+    wrap.classList.remove('patted'); void wrap.offsetWidth; wrap.classList.add('patted');
+    clearTimeout(t);
+    t = setTimeout(() => wrap.classList.remove('patted'), 2600);
+  }
+  btn.addEventListener('click', pat);
+  btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pat(); });
+})();

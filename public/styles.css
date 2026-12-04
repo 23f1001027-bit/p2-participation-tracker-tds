@@ -443,3 +443,76 @@ footer strong { color: var(--ink); }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes popin { from { opacity: 0; transform: scale(.85) translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .yip { opacity: 1; transform: none; } }
+
+/* ---------- Pettable Carlos in the counter ---------- */
+.pat-wrap { position: absolute; right: 10px; bottom: 6px; z-index: 2; width: clamp(170px, 22vw, 230px); }
+.count-line { padding-right: clamp(180px, 24vw, 250px); }
+.pat-carlos { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 16px; }
+.pat-carlos:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.carlos-mini { display: block; width: 100%; height: auto; overflow: visible; }
+.carlos-mini .eye-happy, .carlos-mini .happy-mouth { opacity: 0; }
+.carlos-mini .hearts path { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.carlos-mini .dog-tail { animation-duration: .5s; }
+
+.pat-tip {
+  position: absolute; right: 0; bottom: 100%; margin-bottom: 6px; width: 230px;
+  padding: 10px 14px; background: var(--yellow); color: #111;
+  border: var(--line); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink);
+  font-size: 14px; font-weight: 700; line-height: 1.35; text-align: left;
+  opacity: 0; transform: translateY(8px) scale(.9); transform-origin: bottom right;
+  transition: opacity .18s ease, transform .18s ease; pointer-events: none;
+}
+.pat-tip::after {
+  content: ''; position: absolute; right: 60px; bottom: -12px;
+  border-width: 12px 10px 0 0; border-style: solid; border-color: var(--ink) transparent transparent transparent;
+}
+.pat-wrap.patted .pat-tip, .pat-wrap:hover .pat-tip, .pat-carlos:focus-visible ~ .pat-tip { opacity: 1; transform: none; }
+.pat-wrap .pat-tip { order: -1; }
+
+/* Happy Carlos: squinty eyes, open smile with tongue, fast wag, head nuzzle, wiggle, hearts */
+.pat-wrap.patted .eye-open, .pat-wrap:hover .eye-open { opacity: 0; }
+.pat-wrap.patted .eye-happy, .pat-wrap:hover .eye-happy,
+.pat-wrap.patted .happy-mouth, .pat-wrap:hover .happy-mouth { opacity: 1; }
+.pat-wrap.patted .mouth-closed, .pat-wrap:hover .mouth-closed { opacity: 0; }
+.pat-wrap.patted .dog-tail, .pat-wrap:hover .dog-tail { animation-duration: .14s; }
+.pat-wrap.patted .dog-head, .pat-wrap:hover .dog-head { animation: nuzzle .5s ease-in-out infinite alternate; }
+.pat-wrap.patted .dog-ear, .pat-wrap:hover .dog-ear { animation: earwiggle .5s ease-in-out infinite alternate; }
+.pat-wrap.patted .dog, .pat-wrap:hover .dog { animation: wiggle .35s ease-in-out infinite alternate; }
+.pat-wrap.patted .blush, .pat-wrap:hover .blush { opacity: .9; }
+.pat-wrap.patted .hearts .h1, .pat-wrap:hover .hearts .h1 { animation: heart 1.4s ease-out infinite; }
+.pat-wrap.patted .hearts .h2, .pat-wrap:hover .hearts .h2 { animation: heart 1.4s ease-out .35s infinite; }
+.pat-wrap.patted .hearts .h3, .pat-wrap:hover .hearts .h3 { animation: heart 1.4s ease-out .7s infinite; }
+@keyframes nuzzle { from { transform: rotate(-6deg); } to { transform: rotate(4deg); } }
+@keyframes earwiggle { from { transform: rotate(-16deg); } to { transform: rotate(6deg); } }
+@keyframes wiggle { from { transform: translate(0, 10px) rotate(-1deg); } to { transform: translate(0, 8px) rotate(1deg); } }
+@keyframes heart { 0% { opacity: 0; transform: translateY(10px) scale(.5); } 25% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-22px) scale(.9); } }
+
+@media (max-width: 640px) {
+  .count-line { padding-right: 0; }
+  .pat-wrap { position: relative; right: auto; bottom: auto; width: 180px; margin: 18px 0 -8px auto; }
+  /* On phones the bubble sits to Carlos's left, so it never covers the count text */
+  .pat-tip {
+    right: calc(100% + 8px); bottom: 18px; margin: 0; width: min(170px, calc(100vw - 260px));
+    min-width: 130px; font-size: 13px; padding: 8px 10px; transform-origin: bottom right;
+  }
+  .pat-tip::after {
+    right: -12px; bottom: 14px; border-width: 0 0 10px 12px;
+    border-color: transparent transparent transparent var(--ink);
+  }
+}
+
+/* ---------- Hidden napping Carlos in the footer ---------- */
+.nap-wrap { margin: 14px 0 0; }
+.nap { position: relative; display: inline-block; color: var(--muted); opacity: .35; cursor: default; transition: opacity .2s; outline: none; }
+.nap svg { width: 64px; height: auto; display: block; }
+.nap:hover, .nap:focus-visible { opacity: 1; color: var(--ink); }
+.nap .zzz text { animation: zz 2.4s ease-in-out infinite; }
+.nap .zzz text:last-child { animation-delay: .6s; }
+@keyframes zz { 0%, 100% { opacity: .2; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
+.nap-tip {
+  position: absolute; left: calc(100% + 8px); top: 50%; transform: translate(-4px, -50%);
+  white-space: nowrap; font-family: var(--mono); font-size: 11px; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--ink); border-radius: 8px; padding: 3px 8px;
+  opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.nap:hover .nap-tip, .nap:focus-visible .nap-tip { opacity: 1; transform: translate(0, -50%); }
