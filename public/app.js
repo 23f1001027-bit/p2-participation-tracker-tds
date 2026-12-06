@@ -175,7 +175,7 @@ async function loadMe(forceStopped) {
     for (const id of ['view-login', 'view-app', 'user', 'share']) $(id).hidden = true;
     $('gsi-button').innerHTML = '';
     if (window.google && google.accounts && google.accounts.id) google.accounts.id.cancel();
-    $('banner').textContent = `Tracking stopped at ${hourLabel(new Date(config.deadline).getTime())} IST · This is not the official count`;
+    $('banner').textContent = 'Tracking stopped at 11:59:59 p.m. IST · This is not the official count';
     document.body.classList.add('is-stopped');
     return;
   }

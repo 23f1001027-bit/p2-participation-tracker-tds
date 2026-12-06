@@ -11,7 +11,7 @@ const { OAuth2Client } = require('google-auth-library');
 const PORT = process.env.PORT || 3000;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const ALLOWED_DOMAIN = (process.env.ALLOWED_DOMAIN || 'ds.study.iitm.ac.in').toLowerCase();
-const DEADLINE = process.env.DEADLINE || '2026-12-06T23:45:00+05:30';
+const DEADLINE = process.env.DEADLINE || '2026-12-06T23:59:59+05:30';
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
 const HASH_SALT = process.env.HASH_SALT || '';
 const IS_PROD = process.env.NODE_ENV === 'production';
