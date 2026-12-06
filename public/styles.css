@@ -330,10 +330,31 @@ footer strong { color: var(--ink); }
 .c-grid { stroke: var(--grid); stroke-width: 1; }
 .c-base { stroke: var(--muted); stroke-width: 1; }
 .c-label { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
-.c-bar { fill: var(--blue); }
-.c-hatch-bg { fill: var(--card); }
-.c-hatch-line { stroke: var(--blue); stroke-width: 3; }
-.c-bar.c-bar-now { fill: url(#c-hatch); stroke: var(--blue); stroke-width: 1.5; }
+/* Heat ramp: pale butter -> site yellow -> amber -> site orange -> deep red */
+:root { --heat-1: #fff0b8; --heat-2: #ffcf26; --heat-3: #ff9a2e; --heat-4: #ff5a1f; --heat-5: #c4241b; }
+[data-theme="dark"] { --heat-1: #fff0b8; --heat-2: #ffcf26; --heat-3: #ff9a2e; --heat-4: #ff5a1f; --heat-5: #e5342a; }
+.heat-1 { fill: var(--heat-1); background: var(--heat-1); }
+.heat-2 { fill: var(--heat-2); background: var(--heat-2); }
+.heat-3 { fill: var(--heat-3); background: var(--heat-3); }
+.heat-4 { fill: var(--heat-4); background: var(--heat-4); }
+.heat-5 { fill: var(--heat-5); background: var(--heat-5); }
+.c-bar { stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.c-bar-now { fill: url(#c-hatch); stroke: none; pointer-events: none; }
+.c-hatch-line { stroke: var(--card); stroke-width: 2.5; opacity: .75; }
+.c-val { fill: var(--ink); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.c-val-top { font-family: inherit; font-size: 14px; font-weight: 900; font-stretch: 125%; }
+.c-val-zero { fill: var(--muted); font-weight: 400; font-size: 10px; }
+.chart-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 10px; }
+.heat-legend { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.heat-legend span:first-child { margin-right: 4px; }
+.heat-legend span:last-child { margin-left: 4px; }
+.heat-legend i { display: block; width: 18px; height: 12px; border: 1.5px solid var(--ink); border-radius: 3px; }
+.chart-scroll-hint { margin: 0; }
+.chart { overflow-x: auto; overflow-y: hidden; }
+.chart-wrap { position: relative; }
+.chart-yaxis { position: absolute; left: 0; top: 0; pointer-events: none; }
+.chart-yaxis svg { display: block; }
+.c-yaxis-bg { fill: var(--card); }
 .c-day { stroke: var(--grid); stroke-width: 1; stroke-dasharray: 3 3; }
 .c-hl { fill: var(--ink); opacity: .06; }
 .c-area { fill: var(--blue); opacity: .12; }
@@ -355,8 +376,8 @@ footer strong { color: var(--ink); }
 .tod li { display: grid; grid-template-columns: 7.5em 10em 1fr 10em; align-items: center; gap: 12px; font-size: 14px; }
 .tod-name { font-weight: 800; }
 .tod-range { font-family: var(--mono); font-size: 12px; color: var(--muted); }
-.tod-bar { height: 10px; border-radius: 6px; background: var(--grid); overflow: hidden; }
-.tod-bar span { display: block; height: 100%; background: var(--blue); border-radius: 6px; }
+.tod-bar { height: 12px; border-radius: 6px; background: var(--grid); overflow: hidden; }
+.tod-bar span { display: block; height: 100%; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ink); }
 .tod-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .tod-val strong { color: var(--ink); }
 .tod li.top .tod-name::after { content: ' ★'; color: var(--orange); }
@@ -540,9 +561,11 @@ footer strong { color: var(--ink); }
     display: flex; align-items: flex-end; justify-content: flex-end; gap: 14px;
   }
   .pat-carlos { flex: none; width: clamp(130px, 48%, 180px); }
+  /* The bubble floats beside Carlos (it takes no space), so the card hugs him when it's hidden */
   .pat-tip {
-    position: relative; right: auto; bottom: auto; margin: 0 0 16px; width: auto; max-width: 190px;
-    flex: 0 1 auto; min-width: 0; font-size: 13px; padding: 8px 10px; transform-origin: bottom right;
+    position: absolute; left: 0; right: calc(clamp(130px, 48%, 180px) + 14px); bottom: 16px; margin: 0;
+    width: auto; max-width: 190px; margin-left: auto;
+    font-size: 13px; padding: 8px 10px; transform-origin: bottom right;
   }
   .pat-tip::after {
     right: -12px; bottom: 14px; border-width: 0 0 10px 12px;

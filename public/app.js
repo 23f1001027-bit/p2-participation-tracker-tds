@@ -33,6 +33,7 @@ $('theme-toggle').addEventListener('click', () => {
 // ---------- Sign-in ----------
 let gsiReady = false;
 function renderGoogleButton() {
+  if (trackingStopped()) return; // sign-in is locked once tracking stops
   if (!window.google || !google.accounts || !google.accounts.id) {
     return setTimeout(renderGoogleButton, 150);
   }
@@ -165,19 +166,21 @@ function tick() {
 
 // ---------- Boot ----------
 async function loadMe(forceStopped) {
-  me = await api('/api/me');
   const stopped = forceStopped === true || trackingStopped();
-  $('view-stopped').hidden = !stopped;
   if (stopped) {
+    // Tracking is over: show the notice and remove every way to sign in or change the count.
+    $('view-stopped').hidden = false;
     $('count-title').textContent = 'Final count';
     $('live-badge').hidden = true;
-  }
-  if (stopped && !me.loggedIn) {
-    $('view-login').hidden = true;
-    $('view-app').hidden = true;
-    $('user').hidden = true;
+    for (const id of ['view-login', 'view-app', 'user', 'share']) $(id).hidden = true;
+    $('gsi-button').innerHTML = '';
+    if (window.google && google.accounts && google.accounts.id) google.accounts.id.cancel();
+    $('banner').textContent = `Tracking stopped at ${hourLabel(new Date(config.deadline).getTime())} IST · This is not the official count`;
+    document.body.classList.add('is-stopped');
     return;
   }
+  me = await api('/api/me');
+  $('view-stopped').hidden = true;
   $('view-login').hidden = me.loggedIn;
   $('view-app').hidden = !me.loggedIn;
   $('user').hidden = !me.loggedIn;
@@ -287,6 +290,9 @@ const TOD = [
 ];
 function todIndex(t) { return Math.floor(new Date(t + IST_OFFSET).getUTCHours() / 6); }
 
+// Heat step 1-5 for a count, relative to the busiest block
+function heatLevel(n, peak) { return n <= 0 || peak <= 0 ? 0 : Math.max(1, Math.min(5, Math.ceil((n / peak) * 5))); }
+
 function roundedTop(x0, y0, w, h, r) {
   r = Math.min(r, w / 2, h);
   return `M${x0},${y0 + h} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + w - r} Q${x0 + w},${y0} ${x0 + w},${y0 + r} V${y0 + h} Z`;
@@ -297,9 +303,14 @@ function drawChart() {
   const bl = chartData && chartData.blocks;
   if (!bl || !bl.length) return;
   host.innerHTML = '';
-  const W = Math.max(280, host.clientWidth);
-  const H = W < 520 ? 220 : 280;
-  const m = { top: 22, right: 8, bottom: 30, left: 36 };
+  const m = { top: 24, right: 8, bottom: 30, left: 36 };
+  // Every bar carries its number, so keep bars at least MIN_BAND wide; on a narrow
+  // screen the chart scrolls sideways instead of squashing the labels.
+  const MIN_BAND = 24;
+  const viewW = Math.max(280, host.clientWidth);
+  const W = Math.max(viewW, Math.ceil(m.left + m.right + bl.length * MIN_BAND));
+  const scrolls = W > viewW + 1;
+  const H = viewW < 520 ? 230 : 290;
   const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
   const step = chartData.bucketMinutes * 60000;
   const peak = Math.max(...bl.map((b) => b.n));
@@ -312,12 +323,11 @@ function drawChart() {
   const y = (n) => m.top + ih - (n / yMax) * ih;
   const busiest = peak > 0 ? bl.findIndex((b) => b.n === peak) : -1;
 
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', style: scrolls ? `width:${W}px;max-width:none` : '',
     'aria-label': `Bar chart of sign-ins per ${chartData.bucketMinutes / 60}-hour block, from ${fmtFull.format(bl[0].t)}.` +
       (busiest >= 0 ? ` The busiest block was ${blockRange(bl[busiest].t)} with ${signIns(peak)}.` : '') }, host);
   const defs = svgEl('defs', {}, svg);
   const pat = svgEl('pattern', { id: 'c-hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-  svgEl('rect', { width: 6, height: 6, class: 'c-hatch-bg' }, pat);
   svgEl('line', { x1: 0, y1: 0, x2: 0, y2: 6, class: 'c-hatch-line' }, pat);
 
   // Gridlines + y labels (whole numbers only)
@@ -347,18 +357,20 @@ function drawChart() {
     lab.textContent = fmtDayLabel.format(bl[i].t).replace(/,/g, '');
   });
 
-  // Bars (the ongoing block is hatched: it is still filling up)
+  // Bars, coloured like a heatmap: 5 steps from pale (quiet) to deep red (busiest).
+  // The ongoing block gets stripes on top: it is still filling up.
   bl.forEach((b, i) => {
-    if (!b.n) return;
+    const cx = bx(i) + bw / 2;
+    const lab = svgEl('text', { x: cx, class: 'c-val' + (i === busiest ? ' c-val-top' : '') + (b.n ? '' : ' c-val-zero'), 'text-anchor': 'middle' }, svg);
+    lab.textContent = b.n.toLocaleString('en-IN');
+    if (!b.n) { lab.setAttribute('y', m.top + ih - 5); return; }
     const top = y(b.n);
-    svgEl('path', { d: roundedTop(bx(i), top, bw, m.top + ih - top, bw >= 8 ? 4 : bw / 3),
-      class: 'c-bar' + (b.ongoing ? ' c-bar-now' : '') }, svg);
+    const d = roundedTop(bx(i), top, bw, m.top + ih - top, bw >= 8 ? 4 : bw / 3);
+    svgEl('path', { d, class: `c-bar heat-${heatLevel(b.n, peak)}` }, svg);
+    if (b.ongoing) svgEl('path', { d, class: 'c-bar-now' }, svg);
+    lab.setAttribute('y', top - 6);
+    svg.appendChild(lab); // keep labels above the bars
   });
-  // Label only the busiest block
-  if (busiest >= 0) {
-    const lab = svgEl('text', { x: Math.min(Math.max(bx(busiest) + bw / 2, m.left + 10), W - m.right - 10), y: y(peak) - 7, class: 'c-end', 'text-anchor': 'middle' }, svg);
-    lab.textContent = peak.toLocaleString('en-IN');
-  }
 
   // Hover / touch / keyboard readout (read-only: no filters or zoom)
   const hl = svgEl('rect', { y: m.top, height: ih, width: band, class: 'c-hl', visibility: 'hidden' }, svg);
@@ -396,6 +408,22 @@ function drawChart() {
     if (e.key === 'Escape') hide();
   };
   host.onblur = hide;
+  $('chart-scroll-hint').hidden = !scrolls;
+  // When the chart scrolls sideways, pin a copy of the y-axis numbers on the left.
+  const yaxis = $('chart-yaxis');
+  yaxis.innerHTML = '';
+  yaxis.hidden = !scrolls;
+  if (scrolls) {
+    const ys = svgEl('svg', { viewBox: `0 0 ${m.left} ${H}`, width: m.left, height: H }, yaxis);
+    svgEl('rect', { width: m.left, height: H, class: 'c-yaxis-bg' }, ys);
+    for (let i = 0; i <= ySteps; i++) {
+      const v = (yMax / ySteps) * i;
+      const lab = svgEl('text', { x: m.left - 8, y: Math.round(y(v)) + 4.5, class: 'c-label', 'text-anchor': 'end' }, ys);
+      lab.textContent = Math.round(v).toLocaleString('en-IN');
+    }
+  }
+  host.style.touchAction = scrolls ? 'pan-x pan-y' : '';
+  if (scrolls) host.scrollLeft = host.scrollWidth; // start at the latest blocks
 }
 
 function fillChartText() {
@@ -420,7 +448,7 @@ function fillChartText() {
     tod.innerHTML = TOD.map((g, i) => {
       const pct = Math.round((sums[i] / total) * 100);
       return `<li class="${i === top ? 'top' : ''}"><span class="tod-name">${g.name}</span><span class="tod-range">${g.range}</span>` +
-        `<span class="tod-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>` +
+        `<span class="tod-bar" aria-hidden="true"><span class="heat-${heatLevel(sums[i], Math.max(...sums))}" style="width:${pct}%"></span></span>` +
         `<span class="tod-val"><strong>${pct}%</strong> · ${signIns(sums[i])}</span></li>`;
     }).join('');
     tod.hidden = false;
