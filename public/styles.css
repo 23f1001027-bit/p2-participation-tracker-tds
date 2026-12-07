@@ -594,3 +594,10 @@ footer strong { color: var(--ink); }
   .nap-tip { left: 50%; top: auto; bottom: calc(100% + 6px); transform: translate(-50%, 4px); }
   .nap:hover .nap-tip, .nap:focus-visible .nap-tip { transform: translate(-50%, 0); }
 }
+
+/* ---------- Official answer ---------- */
+.official { margin-top: 24px; background: var(--yellow); color: #111; }
+.official .box-head { border-color: #111; }
+.official-line { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+.official-num { font-weight: 900; font-stretch: 125%; font-size: clamp(64px, 14vw, 128px); line-height: .9; color: #111; }
+.official-label { font-size: clamp(18px, 2.4vw, 24px); font-weight: 800; max-width: 22em; }

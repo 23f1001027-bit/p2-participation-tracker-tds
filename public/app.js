@@ -106,7 +106,7 @@ function animateCount(to) {
 const fmtStamp = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
 function stampText(iso) {
   if (!iso) return '';
-  return fmtStamp.format(new Date(iso)) + ' IST';
+  return 'The final sign in was ' + fmtStamp.format(new Date(iso)) + ' IST';
 }
 
 async function refreshCount() {
