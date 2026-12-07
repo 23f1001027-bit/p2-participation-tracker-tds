@@ -85,8 +85,9 @@ function createStore() {
       },
       async stats() {
         const r = await pool.query(`SELECT (SELECT COUNT(*)::int FROM participants) AS n,
-                                           (SELECT v FROM meta WHERE k = 'last_change') AS last`);
-        return { count: r.rows[0].n, lastUpdate: r.rows[0].last };
+                                           (SELECT v FROM meta WHERE k = 'last_change') AS last,
+                                           (SELECT MAX(answered_at) FROM participants) AS last_sign_in`);
+        return { count: r.rows[0].n, lastUpdate: r.rows[0].last, lastSignIn: r.rows[0].last_sign_in };
       },
       async _touch() {
         await pool.query(`INSERT INTO meta (k, v) VALUES ('last_change', now())
@@ -120,7 +121,7 @@ function createStore() {
     async remove(id) { if (await this.has(id)) { delete data.ids[id]; data.lastChange = new Date().toISOString(); this._log(); this._save(); } },
     async history() { return data.history.map(([t, n]) => ({ t, n })); },
     _log() { data.history.push([Date.now(), Object.keys(data.ids).length]); },
-    async stats() { return { count: Object.keys(data.ids).length, lastUpdate: data.lastChange }; },
+    async stats() { return { count: Object.keys(data.ids).length, lastUpdate: data.lastChange, lastSignIn: Object.values(data.ids).sort().pop() || null }; },
     _save() { fs.writeFileSync(file, JSON.stringify(data)); },
   };
 }
@@ -315,9 +316,9 @@ app.get('/api/me', async (req, res, next) => {
 
 app.get('/api/count', async (req, res, next) => {
   try {
-    const { count, lastUpdate } = await cachedStats();
+    const { count, lastUpdate, lastSignIn } = await cachedStats();
     res.set('Cache-Control', 'no-store');
-    res.json({ count, lastUpdate, deadlinePassed: deadlinePassed() });
+    res.json({ count, lastUpdate, lastSignIn, deadlinePassed: deadlinePassed() });
   } catch (e) { next(e); }
 });
 

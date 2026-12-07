@@ -102,20 +102,18 @@ function animateCount(to) {
   requestAnimationFrame(step);
 }
 
-function timeAgo(iso) {
-  if (!iso) return 'No one yet. Be the first.';
-  const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (sec < 60) return 'Last change just now';
-  if (sec < 3600) return `Last change ${Math.round(sec / 60)} min ago`;
-  if (sec < 86400) return `Last change ${Math.round(sec / 3600)} h ago`;
-  return `Last change ${Math.round(sec / 86400)} d ago`;
+// Date and time (IST) of the most recent sign-in still counted
+const fmtStamp = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+function stampText(iso) {
+  if (!iso) return '';
+  return fmtStamp.format(new Date(iso)) + ' IST';
 }
 
 async function refreshCount() {
   try {
-    const { count, lastUpdate } = await api('/api/count');
+    const { count, lastSignIn } = await api('/api/count');
     animateCount(count);
-    $('updated').textContent = timeAgo(lastUpdate);
+    $('updated').textContent = stampText(lastSignIn);
   } catch (e) { /* keep last value */ }
 }
 
@@ -146,7 +144,7 @@ $('toggle').addEventListener('click', async () => {
     const r = await api('/api/answered', { method: 'POST', body: JSON.stringify({ answered: !me.answered }) });
     me.answered = r.answered;
     animateCount(r.count);
-    $('updated').textContent = 'Last change just now';
+    refreshCount();
   } catch (e) {
     showError($('app-error'), e.message);
     if (e.status === 401) return loadMe();
